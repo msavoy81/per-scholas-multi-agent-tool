@@ -64,6 +64,7 @@ async function showList() {
   list.forEach((l) => {
     const pills = [
       pill(STATUS_LABEL[l.status] || l.status, l.welcomeSent ? '' : 'grey'),
+      l.safetyCheck ? pill('Safety check needed', 'flag') : null,
       l.openFlags ? pill(l.openFlags + ' open flag' + (l.openFlags > 1 ? 's' : ''), 'flag') : null,
       l.openNotes ? pill(l.openNotes + ' note' + (l.openNotes > 1 ? 's' : '') + ' to handle', 'warn') : null,
       l.planStatus === 'Draft' ? pill('Plan: draft to review', 'warn') : null,
@@ -140,7 +141,7 @@ function attentionCard(l) {
 
   openNotes.forEach((n) => children.push(el('div', { class: 'note-card' + (n.type === 'crisis_words' ? ' crisis' : '') }, [
     el('strong', { text: n.type === 'coach_request' ? 'Learner asked to talk to you' : 'Crisis words came up' }),
-    el('p', { class: 'small', style: 'margin: 4px 0', text: n.text + ' ' + ago(n.at) + '.' }),
+    el('p', { class: 'small', style: 'margin: 4px 0', text: n.text + ' (' + ago(n.at) + ')' }),
     handoffBlock(n),
     el('button', { class: 'btn small', text: 'Mark handled', onclick: async () => { await api(`/api/coach/learners/${l.id}/notes/${n.i}/done`, 'POST'); showDetail(); } }),
   ])));

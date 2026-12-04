@@ -15,6 +15,12 @@ test('Crisis words are caught, everyday words are not', () => {
   assert.ok(checks.hasCrisisWords('Some days I feel like I want to die'));
   assert.ok(checks.hasCrisisWords('I CANT GO ON like this'));
   assert.ok(!checks.hasCrisisWords('I am excited and a bit nervous to start'));
+  // Indirect wording, and the curly apostrophe phones type
+  assert.ok(checks.hasCrisisWords("Honestly I don't see the point anymore, everyone would be better off without me"));
+  assert.ok(checks.hasCrisisWords('I don\u2019t want to be here anymore'));
+  assert.ok(checks.hasCrisisWords('Nobody would miss me'));
+  assert.ok(!checks.hasCrisisWords("There's no point in applying before my certificate is done"));
+  assert.ok(checks.CRISIS_MESSAGE.includes('911'));
 });
 
 test('Empty or broken agent replies become a friendly fallback', () => {

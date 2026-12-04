@@ -121,7 +121,7 @@ async function showBooking() {
 }
 
 // ---------- 5. AI coach chat ----------
-const CRISIS_TEXT = 'You can call or text 988 (the Suicide & Crisis Lifeline in the US) any time, day or night. Your career coach is also here for you.';
+const CRISIS_TEXT = 'You can call or text 988 (the Suicide & Crisis Lifeline in the US) any time, day or night. If you are in immediate danger, call 911. Your career coach has been notified and will reach out.';
 const FEATURES = [
   { id: 'checkin', label: 'Check-in', starter: "Here's my check-in for today." },
   { id: 'project', label: 'Explain a project', starter: "I'd like to practice explaining a project." },

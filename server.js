@@ -331,6 +331,7 @@ route('GET', '/api/coach/learners', (req, res) => {
       planStatus: l && l.plan ? l.plan.status : 'none',
       openFlags: l ? (l.flags || []).filter((f) => f.status === 'open').length : 0,
       openNotes: l ? l.notes.filter((n) => n.open).length : 0,
+      safetyCheck: l ? l.notes.some((n) => n.open && n.type === 'crisis_words') : false,
       firstMeetingMet: !!(l && l.coachNotes.firstMeetingMet),
       demoWeek: l ? l.demoWeek : 0,
     };
