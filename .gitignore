@@ -4,3 +4,7 @@ node_modules/
 !.env.example
 data/sessions/
 .DS_Store
+
+# Synthetic persona tests: interview evidence and results stay local
+tests/personas/private/
+tests/personas/results/

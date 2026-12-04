@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "mock": "node server.js --mock",
-    "test": "node tests/checks-test.js"
+    "test": "node tests/checks-test.js",
+    "personas": "node --env-file-if-exists=.env tests/personas/run.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.80.0"
