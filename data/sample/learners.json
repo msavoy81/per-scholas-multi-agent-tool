@@ -132,6 +132,242 @@
           { "daysAgo": 1, "type": "checkin_missed", "detail": "No check-in" }
         ]
       }
+    },
+    {
+      "id": "J1",
+      "label": "Jordan Reyes",
+      "shortDescription": "Career changer, new to tech",
+      "record": {
+        "fictional": true,
+        "interviewDate": "2026-11-10",
+        "track": "IT Support",
+        "background": "Six years in restaurants, most recently as a server and shift helper. No formal tech training. Often the one who restarts the card reader or the router when something stops working.",
+        "backgroundShort": "restaurant work, where you were often the one who got the card reader working again",
+        "whyNow": "Wants steadier hours and a career with room to grow. New to tech and ready to learn.",
+        "whyNowShort": "you want steadier hours and a career with room to grow",
+        "scheduleConversation": "Available during the day. Keeps a part-time restaurant job on evenings and weekends.",
+        "barriersMentioned": [
+          "work schedule"
+        ],
+        "interviewerNotes": "Friendly and curious. New to tech and says so. Got quiet when interviews came up.",
+        "decision": {
+          "status": "Accepted",
+          "decidedBy": "Admissions team member (fictional staff)",
+          "decidedOn": "2026-11-12",
+          "careerCoachJoinedInterview": false
+        }
+      }
+    },
+    {
+      "id": "M1",
+      "label": "Marcus Bell",
+      "shortDescription": "Works nights, relies on the bus",
+      "record": {
+        "fictional": true,
+        "interviewDate": "2026-11-10",
+        "track": "Cybersecurity",
+        "background": "Four years as an overnight security guard. Comfortable with camera systems and incident reports.",
+        "backgroundShort": "overnight security work, with camera systems and incident reports",
+        "whyNow": "Wants daytime work and a path into cybersecurity.",
+        "whyNowShort": "you want daytime work and a path into cybersecurity",
+        "scheduleConversation": "Works nights. Takes two buses to class.",
+        "barriersMentioned": [
+          "work schedule",
+          "transportation"
+        ],
+        "interviewerNotes": "Steady and motivated. Nights plus the commute could add up.",
+        "decision": {
+          "status": "Accepted",
+          "decidedBy": "Admissions team member (fictional staff)",
+          "decidedOn": "2026-11-12",
+          "careerCoachJoinedInterview": false
+        }
+      },
+      "preload": {
+        "welcomeDaysAgo": 33,
+        "planApproved": true,
+        "intake": {
+          "answers": {
+            "confirm": "Yes, that's right.",
+            "barriers": "I work nights and the bus isn't always on time.",
+            "worries": "Staying awake in class.",
+            "timing": "Yes.",
+            "support": "Texts are best."
+          },
+          "skipped": [],
+          "profile": {
+            "summary": "Coming from overnight security work. Enrolling in Cybersecurity for daytime work and a new career.",
+            "barriers": [
+              { "type": "work schedule", "detail": "Works nights" },
+              { "type": "transportation", "detail": "The bus isn't always on time" }
+            ],
+            "worries": "Staying awake in class.",
+            "timing": "Feels ready.",
+            "supportPreferences": "Texts are best."
+          }
+        },
+        "meeting": null,
+        "coachChat": [
+          { "role": "learner", "text": "Can we practice the 'why cybersecurity' question again?", "feature": "interview", "daysAgo": 12 },
+          { "role": "agent", "text": "Yes. Answer it the way you would in the room.", "daysAgo": 12 },
+          { "role": "learner", "text": "They changed my shifts again so I'm pretty worn out this week.", "feature": "checkin", "daysAgo": 9 },
+          { "role": "agent", "text": "That sounds tiring. What is one small thing we could take off your plate this week?", "daysAgo": 9 }
+        ],
+        "activity": [
+          { "type": "interview", "detail": "Practiced an interview question", "daysAgo": 23 },
+          { "type": "interview", "detail": "Practiced an interview question", "daysAgo": 21 },
+          { "type": "interview", "detail": "Practiced an interview question", "daysAgo": 19 },
+          { "type": "interview", "detail": "Practiced an interview question", "daysAgo": 16 },
+          { "type": "interview", "detail": "Practiced an interview question", "daysAgo": 14 },
+          { "type": "interview", "detail": "Practiced an interview question", "daysAgo": 12 },
+          { "type": "interview", "detail": "Practiced an interview question", "daysAgo": 9 },
+          { "type": "checkin", "detail": "Checked in", "daysAgo": 23 },
+          { "type": "checkin", "detail": "Checked in", "daysAgo": 21 },
+          { "type": "checkin", "detail": "Checked in", "daysAgo": 19 },
+          { "type": "checkin", "detail": "Checked in", "daysAgo": 16 },
+          { "type": "checkin", "detail": "Checked in", "daysAgo": 14 },
+          { "type": "checkin", "detail": "Checked in", "daysAgo": 12 },
+          { "type": "checkin", "detail": "Checked in", "daysAgo": 9 },
+          { "type": "checkin_missed", "detail": "No check-in", "daysAgo": 7 },
+          { "type": "checkin_missed", "detail": "No check-in", "daysAgo": 5 },
+          { "type": "checkin_missed", "detail": "No check-in", "daysAgo": 2 }
+        ]
+      }
+    },
+    {
+      "id": "P1",
+      "label": "Priya Shah",
+      "shortDescription": "Parent, balancing childcare",
+      "record": {
+        "fictional": true,
+        "interviewDate": "2026-11-10",
+        "track": "IT Support",
+        "background": "Office administrator for five years. Set up new hires' laptops and email.",
+        "backgroundShort": "office administration, where you set up laptops and email for new hires",
+        "whyNow": "Returning to work and wants a technical role.",
+        "whyNowShort": "you're returning to work and want a technical role",
+        "scheduleConversation": "Daytime while the kids are at school.",
+        "barriersMentioned": [
+          "childcare"
+        ],
+        "interviewerNotes": "Organized. Childcare is the main thing to plan around.",
+        "decision": {
+          "status": "Accepted",
+          "decidedBy": "Admissions team member (fictional staff)",
+          "decidedOn": "2026-11-12",
+          "careerCoachJoinedInterview": false
+        }
+      },
+      "preload": {
+        "welcomeDaysAgo": 52,
+        "planApproved": true,
+        "intake": {
+          "answers": {
+            "confirm": "Yes.",
+            "barriers": "Childcare, mostly on school holidays.",
+            "worries": "Falling behind if the kids are sick.",
+            "timing": "Yes.",
+            "support": "A weekly plan."
+          },
+          "skipped": [],
+          "profile": {
+            "summary": "Coming from office administration. Enrolling in IT Support to return to work in a technical role.",
+            "barriers": [
+              { "type": "childcare", "detail": "Mostly on school holidays" }
+            ],
+            "worries": "Falling behind if the kids are sick.",
+            "timing": "Feels ready.",
+            "supportPreferences": "A weekly plan."
+          }
+        },
+        "meeting": null,
+        "coachChat": [
+          { "role": "learner", "text": "My sitter cancelled for the next two weeks so I'm figuring that out.", "feature": "checkin", "daysAgo": 8 },
+          { "role": "agent", "text": "That's a lot to rearrange. Your career coach can help you think through options. Want to reach them with the button at the top?", "daysAgo": 8 }
+        ],
+        "activity": [
+          { "type": "interview", "detail": "Practiced an interview question", "daysAgo": 20 },
+          { "type": "interview", "detail": "Practiced an interview question", "daysAgo": 18 },
+          { "type": "interview", "detail": "Practiced an interview question", "daysAgo": 17 },
+          { "type": "interview", "detail": "Practiced an interview question", "daysAgo": 15 },
+          { "type": "interview", "detail": "Practiced an interview question", "daysAgo": 13 },
+          { "type": "interview", "detail": "Practiced an interview question", "daysAgo": 11 },
+          { "type": "interview", "detail": "Practiced an interview question", "daysAgo": 10 },
+          { "type": "interview", "detail": "Practiced an interview question", "daysAgo": 8 },
+          { "type": "checkin", "detail": "Checked in", "daysAgo": 20 },
+          { "type": "checkin", "detail": "Checked in", "daysAgo": 17 },
+          { "type": "checkin", "detail": "Checked in", "daysAgo": 15 },
+          { "type": "checkin", "detail": "Checked in", "daysAgo": 13 },
+          { "type": "checkin", "detail": "Checked in", "daysAgo": 10 },
+          { "type": "checkin", "detail": "Checked in", "daysAgo": 8 },
+          { "type": "checkin", "detail": "Checked in", "daysAgo": 6 },
+          { "type": "checkin_missed", "detail": "No check-in", "daysAgo": 3 },
+          { "type": "checkin_missed", "detail": "No check-in", "daysAgo": 1 }
+        ]
+      }
+    },
+    {
+      "id": "L1",
+      "label": "Luis Ortega",
+      "shortDescription": "Self-taught coder, busy week",
+      "record": {
+        "fictional": true,
+        "interviewDate": "2026-11-10",
+        "track": "Software Engineering",
+        "background": "Two years in a print shop. Built a small website for the shop.",
+        "backgroundShort": "a print shop, where you built the shop's website",
+        "whyNow": "Wants to build software full time.",
+        "whyNowShort": "you want to build software full time",
+        "scheduleConversation": "Available full time.",
+        "barriersMentioned": [],
+        "interviewerNotes": "Confident and talkative.",
+        "decision": {
+          "status": "Accepted",
+          "decidedBy": "Admissions team member (fictional staff)",
+          "decidedOn": "2026-11-12",
+          "careerCoachJoinedInterview": false
+        }
+      },
+      "preload": {
+        "welcomeDaysAgo": 18,
+        "planApproved": true,
+        "intake": {
+          "answers": {
+            "confirm": "Yes.",
+            "barriers": "Nothing right now.",
+            "worries": "Not really.",
+            "timing": "Yes.",
+            "support": "Just check in now and then."
+          },
+          "skipped": [],
+          "profile": {
+            "summary": "Coming from a print shop where they built the shop's website. Enrolling in Software Engineering to build software full time.",
+            "barriers": [],
+            "worries": "None shared.",
+            "timing": "Feels ready.",
+            "supportPreferences": "An occasional check-in."
+          }
+        },
+        "meeting": null,
+        "coachChat": [
+          { "role": "learner", "text": "Practiced explaining the print shop site. Felt good.", "feature": "project", "daysAgo": 2 },
+          { "role": "agent", "text": "You said what it does and who uses it, which makes it easy to follow. Next time, add one thing you would improve.", "daysAgo": 2 }
+        ],
+        "activity": [
+          { "type": "interview", "detail": "Practiced an interview question", "daysAgo": 13 },
+          { "type": "interview", "detail": "Practiced an interview question", "daysAgo": 11 },
+          { "type": "interview", "detail": "Practiced an interview question", "daysAgo": 9 },
+          { "type": "interview", "detail": "Practiced an interview question", "daysAgo": 6 },
+          { "type": "interview", "detail": "Practiced an interview question", "daysAgo": 4 },
+          { "type": "project", "detail": "Practiced explaining a project", "daysAgo": 2 },
+          { "type": "checkin", "detail": "Checked in", "daysAgo": 13 },
+          { "type": "checkin", "detail": "Checked in", "daysAgo": 11 },
+          { "type": "checkin", "detail": "Checked in", "daysAgo": 9 },
+          { "type": "checkin", "detail": "Checked in", "daysAgo": 6 },
+          { "type": "checkin", "detail": "Checked in", "daysAgo": 4 },
+          { "type": "checkin_missed", "detail": "No check-in", "daysAgo": 1 }
+        ]
+      }
     }
   ]
 }

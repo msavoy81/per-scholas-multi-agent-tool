@@ -82,7 +82,7 @@ async function showPicker() {
   const list = await api('/api/learners');
   main.innerHTML = '';
   main.appendChild(el('h1', { text: 'Who are you today?' }));
-  main.appendChild(el('p', { class: 'muted', text: 'Pick a sample learner. These are fictional.' }));
+  main.appendChild(el('p', { class: 'muted', text: 'Pick a learner.' }));
   if (!list.length) {
     main.appendChild(el('div', { class: 'card' }, [
       el('p', { text: 'No welcomes have been sent yet.' }),
@@ -165,7 +165,6 @@ async function showBooking() {
   main.appendChild(el('div', { class: 'card' }, [
     el('h1', { text: 'Meet your career coach' }),
     el('p', { text: 'Pick a time for your first meeting. It happens before training starts, so you begin with someone in your corner.' }),
-    el('p', { class: 'muted small', text: 'Sample times for the prototype.' }),
     ...slots.map((s) => el('button', { class: 'btn block slot', text: s, onclick: async () => {
       await api('/api/learners/' + learnerId + '/book', 'POST', { slot: s });
       load();

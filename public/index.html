@@ -3,90 +3,39 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Multi-Agent Support Prototype</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css">
+  <title>Day One Crew</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/crew.css">
 </head>
 <body>
-  <div class="topbar">
-    <a class="brand" href="/">Multi-agent support for learners and coaches</a>
-    <span class="proto-label">Prototype · fictional data</span>
-  </div>
-  <div id="mock-banner" class="mock-banner"></div>
-  <main class="page">
-    <h1>AI agents and a career coach, working as a team</h1>
-    <p class="muted">Pick a learner and chat with their AI coach. Everything here is fictional sample data.</p>
-    <div class="grid two" id="chat-cards"></div>
-
-    <div class="jump">
-      <h3>Jump to a view</h3>
-      <p class="muted small">For people who already know the tool.</p>
-      <div class="card">
-        <ul class="tight small">
-          <li><a href="/admissions.html">Admissions record</a> · Staff only. Read a learner's interview record and send the welcome that starts their intake.</li>
-          <li><a href="/learner.html">Learner view</a> · Phone-style. Welcome, intake conversation, book a coach meeting, then chat with the AI coach.</li>
-          <li><a href="/coach.html">Coach dashboard</a> · Learners, flags, meeting briefs, plans to approve, and notes.</li>
-        </ul>
+  <main class="welcome">
+    <section class="side">
+      <span class="brand"><i>D1</i>Day One Crew</span>
+      <h1 class="big"><b>Welcome.</b><span>Who are you?</span></h1>
+      <div class="pick" id="learner">
+        <strong>I'm a learner</strong>
+        <p>Your plan, interview practice, and a direct line to your career coach.</p>
+        <a class="start" href="/learn.html" aria-label="Start as a learner">Start</a>
       </div>
-    </div>
-
-    <div class="card demo">
-      <h3>Demo controls</h3>
-      <p class="muted small">Current test session: <strong id="session">…</strong>. Every usage log entry is tagged with it.</p>
-      <div class="row">
-        <button class="btn small" id="new-session">Start a new test session</button>
-        <button class="btn small" id="clear-log">Clear usage log</button>
+    </section>
+    <section class="side coach">
+      <span class="where">Per Scholas Greater Boston</span>
+      <div class="pick" id="coach">
+        <strong>I'm a career coach</strong>
+        <p>Briefs, plan approvals, and flags for your learners. The agents prepare it and you decide.</p>
+        <a class="start" href="/desk.html" aria-label="Start as a career coach">Start</a>
       </div>
-      <p class="muted small" style="margin-top:10px">A new test session clears all learner progress (intake, chats, flags, plans) and keeps the usage log. The sample admissions records are never changed.</p>
-      <p id="reset-msg" class="small"></p>
-    </div>
+    </section>
+    <div class="medallion"><div id="medal"></div><p>Four agents, one career coach</p></div>
   </main>
   <script src="/app.js"></script>
-  <script src="/story.js"></script>
+  <script src="/icons.js"></script>
   <script>
-    async function showSession() {
-      const m = await api('/api/demo/session');
-      document.getElementById('session').textContent = 'T' + m.testSession;
-    }
-    confirmClick(document.getElementById('new-session'), 'Clear all learner progress and start a new test session? The usage log is kept.', async () => {
-      const m = await api('/api/demo/new-session', 'POST');
-      document.getElementById('reset-msg').textContent = 'Started test session T' + m.testSession + '. Begin again from Admissions.';
-      showSession();
-    });
-    confirmClick(document.getElementById('clear-log'), 'Delete the whole usage log? Export it first from the coach dashboard if you need it.', async () => {
-      await api('/api/demo/clear-log', 'POST');
-      document.getElementById('reset-msg').textContent = 'Usage log cleared.';
-    });
-
-    // One card per learner in story.js. A click starts a new test session, sets up
-    // the welcome, intake, and booking, then opens the coach's view of that learner.
-    const chatCards = document.getElementById('chat-cards');
-    STORY_LEARNERS.forEach((s) => {
-      const status = el('p', { class: 'small', style: 'margin: 8px 0 0' });
-      const card = el('button', { class: 'card story-card' }, [
-        el('h2', { text: 'Chat as Learner ' + s.id }),
-        el('p', { class: 'muted small', style: 'margin: 0', text: s.card }),
-        status,
-      ]);
-      card.addEventListener('click', async () => {
-        card.disabled = true;
-        status.style.color = '';
-        status.textContent = 'Setting up…';
-        try {
-          await api('/api/demo/new-session', 'POST');
-          await api('/api/demo/quick-start/' + s.id, 'POST');
-          location.href = '/coach.html?id=' + s.id;
-        } catch (e) {
-          status.style.color = 'var(--flag-text)';
-          status.textContent = e.message;
-          card.disabled = false;
-        }
-      });
-      chatCards.appendChild(card);
-    });
-
-    showSession();
+    document.getElementById('learner').prepend(icon('student'));
+    document.getElementById('coach').prepend(icon('chalkboard-teacher'));
+    document.querySelectorAll('.start').forEach((a) => a.append(icon('arrow-right')));
+    document.getElementById('medal').append(icon('clipboard-text'), icon('calendar-check'), el('span', { class: 'face', text: 'DO' }), icon('chats-circle'), icon('eye'));
+    api('/api/demo/ready', 'POST').catch(() => {});
   </script>
 </body>
 </html>

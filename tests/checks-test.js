@@ -123,4 +123,36 @@ test("A handoff quote must be the learner's own words", () => {
   assert.ok(!checks.learnerSaid('', l));
 });
 
+test('Quiet-learner facts are plain counts from the activity log', () => {
+  const now = Date.parse('2026-12-08T12:00:00Z');
+  const at = (d) => new Date(now - d * 864e5).toISOString();
+  const activity = [16, 14, 12, 11, 10, 9].map((d) => ({ type: 'interview', detail: 'x', at: at(d) }))
+    .concat([{ type: 'checkin', at: at(9) }, { type: 'checkin_missed', at: at(2) }, { type: 'checkin_missed', at: at(5) }]);
+  const f = checks.quietFacts({ activity, coachChat: [{ role: 'learner', text: 'hi', at: at(9) }, { role: 'agent', text: 'hello', at: at(1) }] }, now);
+  assert.deepStrictEqual(f.missed, [at(5), at(2)], 'missed in a row, oldest first');
+  assert.strictEqual(f.daysSincePractice, 9);
+  assert.strictEqual(f.usualPerWeek, 3);
+  assert.strictEqual(f.practicedThisWeek, 0);
+  assert.strictEqual(f.lastMessageAt, at(9), 'only the learner counts');
+  assert.strictEqual(checks.quietFacts({}, now).daysSincePractice, null);
+});
+
+test('Practice feedback needs one thing that worked and one fix, and names are filled in by code', () => {
+  assert.strictEqual(checks.cleanPractice({ worked: 'Clear.', fix: '' }), null);
+  assert.strictEqual(checks.cleanPractice(null), null);
+  assert.strictEqual(checks.cleanPractice({ worked: 'A **b**', fix: 'c' }).worked, 'A b');
+  assert.deepStrictEqual(checks.cleanPractice({ worked: 'x', fix: 'y', other: 'Want to talk to your coach?' }), { worked: '', fix: '', other: 'Want to talk to your coach?' });
+  assert.strictEqual(checks.fillNames('"Hi [NAME], it\'s [COACH]."', 'Sam', 'Dana'), "Hi Sam, it's Dana.");
+});
+
+test("The learner's crew panel never mentions flags", () => {
+  const crew = require('../lib/crew');
+  const l = { id: 'X', label: 'Sam Lee', intake: { profile: {} }, coachChat: [], notes: [], plan: null, flags: [{ status: 'open', confidence: 'high' }], coachMessages: [], meeting: null };
+  const events = [{ learnerId: 'X', type: 'intake_completed' }, { learnerId: 'X', type: 'flag_created' }, { learnerId: 'X', type: 'outreach_drafted' }];
+  const mine = crew.learnerPanel(l, events);
+  assert.ok(!/flag/i.test(JSON.stringify(mine)));
+  assert.strictEqual(mine.active, 'intake');
+  assert.strictEqual(crew.coachPanel([l], events).people, 1);
+});
+
 if (process.exitCode) console.log('\nSome checks failed.'); else console.log('\nAll code checks passed.');

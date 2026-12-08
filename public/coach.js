@@ -124,7 +124,7 @@ async function showDetail() {
     el('h1', { text: l.label + ' · ' + l.shortDescription }),
     pill(STATUS_LABEL[l.status] || l.status),
   ]));
-  main.appendChild(el('p', { class: 'muted small', text: `${l.record.track} · Fictional sample learner · Demo week ${l.demoWeek || 0}` }));
+  main.appendChild(el('p', { class: 'muted small', text: `${l.record.track}` }));
 
   const left = el('div');
   const right = el('div');

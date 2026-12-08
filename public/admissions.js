@@ -34,7 +34,6 @@ async function loadRecord() {
   const recordCard = el('div', { class: 'card' }, [
     el('div', { class: 'row', style: 'justify-content: space-between' }, [
       el('h2', { text: d.label + ' · ' + d.shortDescription }),
-      el('span', { class: 'pill grey', text: 'Fictional sample' }),
     ]),
     el('dl', { class: 'record' }, [
       ...field('Interview date', r.interviewDate),

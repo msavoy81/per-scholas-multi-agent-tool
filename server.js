@@ -13,6 +13,8 @@ const log = require('./lib/log');
 const checks = require('./lib/checks');
 const agents = require('./lib/agents');
 const intake = require('./lib/intake');
+const crew = require('./lib/crew');
+const mock = require('./lib/mock');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -43,9 +45,13 @@ function readBody(req) {
 // The learner never sees the admissions record, flags, brief, or coach notes,
 // and only sees the plan once the coach has approved it.
 function learnerView(l) {
-  const { record, flags, rejectedFlags, brief, coachNotes, notes, plan, ...rest } = l;
+  const { record, flags, rejectedFlags, brief, coachNotes, notes, plan, outreachDraft, watcherReviewedAt, ...rest } = l;
   const approved = plan && plan.status === 'Approved';
-  return { ...rest, planStatus: plan ? plan.status : 'none', plan: approved ? plan : null };
+  return { ...rest, track: record.track, week: weekOf(l), planStatus: plan ? plan.status : 'none', plan: approved ? plan : null };
+}
+
+function weekOf(l) {
+  return Math.floor((Date.now() - Date.parse(l.welcomeSentAt)) / (7 * 864e5)) + 1;
 }
 
 function sampleSlots() {
@@ -123,7 +129,7 @@ route('POST', '/api/learners/:id/intake/start', async (req, res, params) => {
     l.status = 'intake';
     l.intake.messages.push({ role: 'agent', text: intake.INTRO, at: new Date().toISOString() });
     const record = store.getRecordForAgents(l.id);
-    const text = await agents.intakeTurn({ record, answers: {}, skipped: [], nextQuestion: intake.QUESTIONS[0], questionIndex: 0 });
+    const text = await crew.during('intake', l.id, () => agents.intakeTurn({ record, answers: {}, skipped: [], nextQuestion: intake.QUESTIONS[0], questionIndex: 0 }));
     l.intake.messages.push({ role: 'agent', text, at: new Date().toISOString(), questionId: intake.QUESTIONS[0].id });
     store.saveLearner(l);
     log.logEvent('intake_started', { learnerId: l.id });
@@ -151,13 +157,17 @@ route('POST', '/api/learners/:id/intake/answer', async (req, res, params) => {
     log.logEvent('intake_answered', { learnerId: l.id, detail: q.id });
   }
   l.intake.step += 1;
+  if (body.skipRest) { // "Skip the rest": every remaining question counts as skipped
+    intake.QUESTIONS.slice(l.intake.step).forEach((rest) => l.intake.skipped.push(rest.id));
+    l.intake.step = intake.QUESTIONS.length;
+  }
 
   const record = store.getRecordForAgents(l.id);
   const next = intake.QUESTIONS[l.intake.step] || null;
-  const reply = await agents.intakeTurn({
+  const reply = await crew.during('intake', l.id, () => agents.intakeTurn({
     record, answers: l.intake.answers, skipped: l.intake.skipped,
     lastAnswer: text, lastSkipped: skipped, nextQuestion: next, questionIndex: l.intake.step,
-  });
+  }));
   const crisis = checks.hasCrisisWords(text);
   l.intake.messages.push({ role: 'agent', text: reply, at: new Date().toISOString(), questionId: next ? next.id : null, crisis });
   if (crisis) {
@@ -167,7 +177,7 @@ route('POST', '/api/learners/:id/intake/answer', async (req, res, params) => {
 
   let done = false;
   if (!next) {
-    l.intake.profile = await agents.intakeProfile({ record, answers: l.intake.answers, skipped: l.intake.skipped });
+    l.intake.profile = await crew.during('intake', l.id, () => agents.intakeProfile({ record, answers: l.intake.answers, skipped: l.intake.skipped }));
     l.intake.completedAt = new Date().toISOString();
     l.status = 'booking';
     done = true;
@@ -203,7 +213,7 @@ route('POST', '/api/learners/:id/chat', async (req, res, params) => {
   if (!text) return sendJson(res, 400, { error: 'Empty message' });
   const now = new Date().toISOString();
 
-  const reply = await agents.coachReply({ learner: l, feature, text });
+  const reply = await crew.during('practice', l.id, () => agents.coachReply({ learner: l, feature, text }));
   l = store.getLearner(params.id) || l; // reload: the learner may have sent feedback meanwhile
   const crisis = checks.hasCrisisWords(text); // code check, runs even if the AI misses it
 
@@ -217,6 +227,42 @@ route('POST', '/api/learners/:id/chat', async (req, res, params) => {
   store.saveLearner(l);
   log.logEvent('coach_feature_used', { learnerId: l.id, detail: feature });
   sendJson(res, 200, { reply, crisis, crisisMessage: crisis ? checks.CRISIS_MESSAGE : null });
+});
+
+// Practice screen: the learner picks a question, answers it, and gets one fix.
+// Saved in the same chat as everything else, so feedback, the watcher and the coach all see it.
+route('POST', '/api/learners/:id/practice', async (req, res, params) => {
+  let l = store.getLearner(params.id);
+  if (!l) return sendJson(res, 404, { error: 'Welcome not sent yet' });
+  const body = await readBody(req);
+  const question = String(body.question || '').trim().slice(0, 200);
+  const text = String(body.text || '').trim().slice(0, 4000);
+  if (!question || !text) return sendJson(res, 400, { error: 'Pick a question and type an answer first.' });
+  const attempt = Math.max(1, Math.min(20, Number(body.attempt) || 1));
+  const now = new Date().toISOString();
+  const crisis = checks.hasCrisisWords(text) || checks.hasCrisisWords(question); // code check, runs whatever the AI says
+
+  let practice = null;
+  let reply;
+  if (crisis) {
+    reply = await crew.during('practice', l.id, () => agents.coachReply({ learner: l, feature: 'general', text: checks.hasCrisisWords(text) ? text : question }));
+  } else {
+    practice = await crew.during('practice', l.id, () => agents.practiceFeedback({ learner: l, question, answer: text, attempt }));
+    if (!practice) return sendJson(res, 502, { error: 'The practice coach could not reply just now. Your answer is still here, so try once more.' });
+    reply = practice.other || practice.worked + '\n\nOne fix: ' + practice.fix;
+  }
+  l = store.getLearner(params.id) || l; // reload: something else may have been saved meanwhile
+  l.coachChat.push({ role: 'learner', text, question, attempt, feature: 'interview', at: now });
+  l.coachChat.push({ role: 'agent', text: reply, practice, crisis, at: new Date().toISOString() });
+  l.activity.push({ type: 'interview', detail: 'Practiced: ' + question, at: now });
+  if (crisis) {
+    l.notes.push({ at: now, type: 'crisis_words', text: 'Crisis words came up in interview practice. 988 information was shown.', open: true });
+    log.logEvent('crisis_shown', { learnerId: l.id, detail: 'practice' });
+  } else {
+    log.logEvent('practice_feedback', { learnerId: l.id, detail: 'try ' + attempt });
+  }
+  store.saveLearner(l);
+  sendJson(res, 200, { index: l.coachChat.length - 1, message: l.coachChat[l.coachChat.length - 1] });
 });
 
 // "How is the agent doing?" under an AI coach reply: thumbs up or down, plus an optional comment.
@@ -278,7 +324,7 @@ async function writeHandoff(id, at) {
   const l = store.getLearner(id);
   if (!l) return;
   let result = null;
-  try { result = await agents.handoffSummary(l); } catch (err) { console.error('[handoff]', err.message || err); }
+  try { result = await crew.during('practice', id, () => agents.handoffSummary(l)); } catch (err) { console.error('[handoff]', err.message || err); }
   const fresh = store.getLearner(id);
   const note = fresh && fresh.notes.find((n) => n.type === 'coach_request' && n.at === at);
   if (!note) return;
@@ -298,7 +344,7 @@ async function generateDraft(id) {
   const current = l.plan ? l.plan.status : 'none';
   if (!checks.canChangePlanStatus(current, 'Draft', 'agent')) return { ok: false, reason: 'The plan is approved. Reopen it as a draft first.' };
   const record = store.getRecordForAgents(id); // frozen, read-only copy
-  const out = await agents.planPrep({ record, profile: l.intake.profile, skipped: l.intake.skipped, notes: l.notes });
+  const out = await crew.during('plan', id, () => agents.planPrep({ record, profile: l.intake.profile, skipped: l.intake.skipped, notes: l.notes }));
   const fresh = store.getLearner(id); // reload: the learner may have chatted meanwhile
   if (!checks.canChangePlanStatus(fresh.plan ? fresh.plan.status : 'none', 'Draft', 'agent')) return { ok: false, reason: 'The plan was approved meanwhile.' };
   fresh.plan = out.plan;
@@ -320,7 +366,7 @@ function draftInBackground(id) {
 async function runWatcherFor(id) {
   const l = store.getLearner(id);
   if (!l) return { created: 0, rejected: 0 };
-  const proposals = await agents.runWatcher(l);
+  const proposals = await crew.during('watcher', id, () => agents.runWatcher(l));
   const fresh = store.getLearner(id);
   fresh.flags = fresh.flags || [];
   fresh.rejectedFlags = fresh.rejectedFlags || [];
@@ -387,17 +433,134 @@ route('GET', '/api/coach/feedback', (req, res) => {
 
 const watching = new Set(); // learner ids with a watcher review in progress
 
+// Watcher in the background. The review time is stamped at the start, so a failed run can never repeat in a loop.
+function watchInBackground(l) {
+  if (watching.has(l.id)) return;
+  l.watcherReviewedAt = new Date().toISOString();
+  store.saveLearner(l);
+  watching.add(l.id);
+  runWatcherFor(l.id).catch((err) => console.error('[watcher]', err.message || err)).finally(() => watching.delete(l.id));
+}
+
+// ---------- Day One Crew: the crew panel and the coach's desk ----------
+function sessionEvents() {
+  const session = 'T' + store.getMeta().testSession;
+  return log.readLog().filter((e) => e.testSession === session);
+}
+
+route('GET', '/api/crew/coach', (req, res) => {
+  sendJson(res, 200, crew.coachPanel(store.listLearners(), sessionEvents()));
+});
+
+route('GET', '/api/crew/learner/:id', (req, res, params) => {
+  const l = store.getLearner(params.id);
+  if (!l) return sendJson(res, 404, { error: 'Welcome not sent yet' });
+  sendJson(res, 200, crew.learnerPanel(l, sessionEvents()));
+});
+
+const HOURS_FILE = path.join(store.SESSION_DIR, 'coach-hours.json'); // { T12: 2.5 }
+route('GET', '/api/coach/desk', (req, res) => {
+  const learners = store.listLearners();
+  if (/[?&]open=1/.test(req.url)) learners.filter(checks.needsWatcherReview).forEach(watchInBackground);
+  const session = 'T' + store.getMeta().testSession;
+  sendJson(res, 200, {
+    learners: learners.map((l) => ({
+      id: l.id, label: l.label, track: l.record.track, week: weekOf(l), status: l.status,
+      intake: { started: l.intake.started, profile: l.intake.profile, skipped: l.intake.skipped },
+      brief: l.brief, plan: l.plan, meeting: l.meeting, flags: l.flags || [], notes: l.notes.map((n, i) => ({ ...n, i })),
+      coachChat: l.coachChat, coachMessages: l.coachMessages || [], outreachDraft: l.outreachDraft || null,
+      facts: checks.quietFacts(l), drafting: drafting.has(l.id), watching: watching.has(l.id),
+    })),
+    feedback: store.readJson(FEEDBACK_FILE, []).filter((f) => f.testSession === session).reverse(),
+    hours: store.readJson(HOURS_FILE, {})[session] ?? null,
+    slots: sampleSlots(),
+  });
+});
+
+route('POST', '/api/coach/hours', async (req, res) => {
+  const hours = Number((await readBody(req)).hours);
+  if (!(hours >= 0 && hours <= 80)) return sendJson(res, 400, { error: 'Enter hours from 0 to 80.' });
+  const all = store.readJson(HOURS_FILE, {});
+  all['T' + store.getMeta().testSession] = hours;
+  store.writeJson(HOURS_FILE, all);
+  log.logEvent('coach_hours_saved', { detail: String(hours) });
+  sendJson(res, 200, { hours });
+});
+
+const hasOpenCrisis = (l) => l.notes.some((n) => n.open && n.type === 'crisis_words');
+
+// Plan & prep drafts a message. It stays with the coach until they press Send.
+// After a safety alert there is no AI draft: that message should be the coach's own words.
+route('POST', '/api/coach/learners/:id/outreach-draft', async (req, res, params) => {
+  const l = store.getLearner(params.id);
+  if (!l) return sendJson(res, 404, { error: 'No such learner' });
+  if (hasOpenCrisis(l)) return sendJson(res, 200, { text: '' });
+  const asked = l.notes.some((n) => n.open && n.type === 'coach_request');
+  const flags = (l.flags || []).filter((f) => f.status === 'open');
+  const key = (asked ? 'asked|' : '') + flags.map((f) => f.id).join('|');
+  if (l.outreachDraft && l.outreachDraft.key === key) return sendJson(res, 200, { text: l.outreachDraft.text });
+  const raw = await crew.during('plan', l.id, () => agents.outreachDraft({ learner: l, flags, asked }));
+  const fresh = store.getLearner(params.id);
+  if (!fresh) return sendJson(res, 404, { error: 'No such learner' });
+  fresh.outreachDraft = { key, text: checks.fillNames(raw, crew.firstName(fresh), crew.COACH.first), at: new Date().toISOString() };
+  store.saveLearner(fresh);
+  log.logEvent('outreach_drafted', { learnerId: l.id });
+  sendJson(res, 200, { text: fresh.outreachDraft.text });
+});
+
+// Closes what the coach has acted on. A safety alert stays open until the coach marks it handled.
+function closeItems(l, decision) {
+  const now = new Date().toISOString();
+  (l.flags || []).filter((f) => f.status === 'open').forEach((f) => {
+    Object.assign(f, { status: 'decided', decision, decidedAt: now });
+    log.logEvent('flag_decided', { learnerId: l.id, detail: `${decision}: ${f.summary}` });
+  });
+  if (decision === 'reach_out') l.notes.filter((n) => n.open && n.type === 'coach_request').forEach((n) => Object.assign(n, { open: false, handledAt: now }));
+}
+
+// "Send as Dana": the message shows in the learner's own view of this app. Nothing is texted or emailed.
+route('POST', '/api/coach/learners/:id/send', async (req, res, params) => {
+  const text = String((await readBody(req)).text || '').trim().slice(0, 1000);
+  const l = store.getLearner(params.id);
+  if (!l) return sendJson(res, 404, { error: 'No such learner' });
+  if (!text) return sendJson(res, 400, { error: 'Write a message first.' });
+  const edited = !l.outreachDraft || l.outreachDraft.text !== text;
+  l.coachMessages = (l.coachMessages || []).concat({ text, at: new Date().toISOString() });
+  l.outreachDraft = null;
+  closeItems(l, 'reach_out');
+  store.saveLearner(l);
+  log.logEvent('coach_message_sent', { learnerId: l.id, detail: edited ? 'edited by coach' : 'as drafted' });
+  sendJson(res, 200, { ok: true });
+});
+
+route('POST', '/api/coach/learners/:id/call', async (req, res, params) => {
+  const slot = String((await readBody(req)).slot || '');
+  const l = store.getLearner(params.id);
+  if (!l) return sendJson(res, 404, { error: 'No such learner' });
+  if (!sampleSlots().includes(slot)) return sendJson(res, 400, { error: 'Pick one of the open times.' });
+  l.meeting = { slot, bookedAt: new Date().toISOString(), bookedBy: 'coach' };
+  if (l.status === 'booking') l.status = 'active';
+  closeItems(l, 'reach_out');
+  store.saveLearner(l);
+  log.logEvent('meeting_booked', { learnerId: l.id, detail: slot + ' (by coach)' });
+  sendJson(res, 200, { ok: true });
+});
+
+route('POST', '/api/coach/learners/:id/decide', async (req, res, params) => {
+  const { decision } = await readBody(req);
+  const l = store.getLearner(params.id);
+  if (!l) return sendJson(res, 404, { error: 'No such learner' });
+  if (!['watch', 'dismiss'].includes(decision)) return sendJson(res, 400, { error: 'Unknown decision' });
+  closeItems(l, decision);
+  store.saveLearner(l);
+  sendJson(res, 200, { ok: true });
+});
+
 route('GET', '/api/coach/learners/:id', (req, res, params) => {
   const l = store.getLearner(params.id);
   if (!l) return sendJson(res, 404, { error: 'Welcome not sent yet' });
   // Watcher on open: if the learner wrote something since the last review, review in the background.
-  // The review time is stamped at the start, so a failed run can never repeat in a loop.
-  if (!watching.has(l.id) && checks.needsWatcherReview(l)) {
-    l.watcherReviewedAt = new Date().toISOString();
-    store.saveLearner(l);
-    watching.add(l.id);
-    runWatcherFor(l.id).catch((err) => console.error('[watcher]', err.message || err)).finally(() => watching.delete(l.id));
-  }
+  if (checks.needsWatcherReview(l)) watchInBackground(l);
   sendJson(res, 200, { ...l, drafting: drafting.has(l.id), watching: watching.has(l.id) });
 });
 
@@ -562,11 +725,17 @@ route('POST', '/api/demo/new-session', (req, res) => {
 // intake (answers from data/demo/intake-answers.json, profile built by code, no
 // AI), and books the first meeting, so the learner opens straight to the chat.
 route('POST', '/api/demo/quick-start/:id', (req, res, params) => {
+  const problem = quickStart(params.id);
+  if (problem) return sendJson(res, 404, { error: problem });
+  sendJson(res, 200, { ok: true });
+});
+
+function quickStart(id) {
   const all = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'demo', 'intake-answers.json'), 'utf8'));
-  if (!Object.prototype.hasOwnProperty.call(all, params.id)) return sendJson(res, 404, { error: 'No quick-start answers for this learner' });
-  const answers = all[params.id];
-  const l = store.createSession(params.id);
-  if (!l) return sendJson(res, 404, { error: 'No such learner' });
+  if (!Object.prototype.hasOwnProperty.call(all, id)) return 'No quick-start answers for this learner';
+  const answers = all[id];
+  const l = store.createSession(id);
+  if (!l) return 'No such learner';
   const now = new Date().toISOString();
   l.intake.started = true;
   l.intake.answers = answers;
@@ -579,7 +748,39 @@ route('POST', '/api/demo/quick-start/:id', (req, res, params) => {
   store.saveLearner(l);
   log.logEvent('demo_quick_start', { learnerId: l.id });
   draftInBackground(l.id); // plan and prep agent drafts for the coach; stays Draft
+  return null;
+}
+
+// Day One Crew: Jordan (the learner in the demo) plus three learners already in the program.
+// Only adds who is missing, so it is safe to call every time a page opens.
+const CREW_LEARNERS = ['J1', 'M1', 'P1', 'L1'];
+function readyCrew(intakeDone) {
+  CREW_LEARNERS.filter((id) => !store.getLearner(id)).forEach((id) => {
+    if (id === 'J1' && intakeDone) return quickStart(id);
+    const l = store.createSession(id);
+    const pre = store.getSample(id).preload;
+    if (!pre) return;
+    if (pre.planApproved) {
+      l.plan = { weeks: mock.draftWeeks(l.record, l.intake.profile), status: 'Approved', draftedAt: l.welcomeSentAt, approvedAt: l.welcomeSentAt, source: 'sample', editedByCoach: false };
+      l.brief = mock.draftBrief(l.record, l.intake.profile, l.intake.skipped, l.notes);
+    }
+    watchInBackground(l); // the watcher really reviews their last few weeks
+  });
+}
+
+route('POST', '/api/demo/ready', (req, res) => {
+  readyCrew(false);
   sendJson(res, 200, { ok: true });
+});
+
+// Fresh run: archives every chat first, then starts over.
+route('POST', '/api/demo/reset', async (req, res) => {
+  const body = await readBody(req);
+  if (watching.size || drafting.size || crew.busyWith().length) return sendJson(res, 409, { error: 'An agent is still working. Try again in a few seconds.' });
+  const meta = store.newTestSession();
+  log.logEvent('test_session_started', {});
+  readyCrew(!!body.intakeDone);
+  sendJson(res, 200, meta);
 });
 
 route('POST', '/api/demo/clear-log', (req, res) => {
@@ -635,7 +836,7 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, () => {
   console.log('');
-  console.log('  Per Scholas Multi-Agent Tool (prototype, fictional data)');
+  console.log('  Day One Crew');
   console.log('  Open  http://localhost:' + PORT);
   const why = agents.FORCED_MOCK ? 'started with npm run mock' : 'no ANTHROPIC_API_KEY set';
   console.log('  Mode  ' + (agents.MOCK_MODE ? 'MOCK (' + why + ', pre-written replies)' : 'LIVE (' + agents.MODEL + ')'));

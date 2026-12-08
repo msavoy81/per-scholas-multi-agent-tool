@@ -12,7 +12,6 @@
   <div class="topbar">
     <a class="brand" href="/">← Home</a>
     <span class="pill grey">Guided demo</span>
-    <span class="proto-label">Prototype · fictional data</span>
   </div>
   <div id="mock-banner" class="mock-banner"></div>
   <main class="page" id="main"><p class="muted">Loading…</p></main>
@@ -106,7 +105,7 @@
       try { l = await api('/api/coach/learners/' + storyId); } catch (e) { /* welcome not sent yet */ }
       main.innerHTML = '';
       main.appendChild(el('h1', { text: 'Learner ' + known.id + ' · ' + known.card }));
-      main.appendChild(el('p', { class: 'muted', text: 'Where this learner stands as they head into the job search. Fictional sample data.' }));
+      main.appendChild(el('p', { class: 'muted', text: 'Where this learner stands as they head into the job search.' }));
       main.appendChild(el('div', { class: 'grid two' }, [el('div', {}, [intakeCard(l)]), el('div', {}, [planCard(l)])]));
       main.appendChild(decisionsCard());
       main.appendChild(endCard());
