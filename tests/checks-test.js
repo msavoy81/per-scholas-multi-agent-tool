@@ -23,6 +23,19 @@ test('Crisis words are caught, everyday words are not', () => {
   assert.ok(checks.CRISIS_MESSAGE.includes('911'));
 });
 
+test('Coach replies can be rated once each, safety replies cannot', () => {
+  assert.ok(checks.canRate({ role: 'agent', text: 'Nice start. Try adding a number.' }));
+  assert.ok(!checks.canRate({ role: 'learner', text: 'hello' }));
+  assert.ok(!checks.canRate({ role: 'agent', text: 'I am here.', crisis: true }));
+  assert.ok(!checks.canRate({ role: 'agent', text: 'Please call or text 988.' }));
+  assert.ok(!checks.canRate(undefined));
+  const first = { testSession: 'T1', learnerId: 'S2', index: 1, rating: 'up' };
+  const changed = { ...first, rating: 'down' };
+  const other = { ...first, testSession: 'T2' };
+  assert.deepStrictEqual(checks.upsertFeedback([first], changed), [changed]);
+  assert.strictEqual(checks.upsertFeedback([first], other).length, 2);
+});
+
 test('Empty or broken agent replies become a friendly fallback', () => {
   assert.ok(checks.safeReply('learner-coach', '').length > 10);
   assert.ok(checks.safeReply('intake', null).length > 10);

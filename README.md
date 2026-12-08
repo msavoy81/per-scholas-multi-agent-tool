@@ -36,7 +36,7 @@ A human career coach connects with each learner from admissions, before training
 
 - **Admissions record** (staff only): the interview notes, barriers mentioned, the decision and who made it, who the record is shared with, and the **Send welcome** button that starts the learner flow.
 - **Learner view** (phone style): welcome, the intake conversation, booking the first coach meeting, then the AI coach chat with check-ins and practice. The **Talk to my career coach** button is always at the top.
-- **Coach dashboard**: every learner with their status, open flags, and notes. Each learner's page shows what needs attention (flags from the watcher and notes like "asked to talk"), the intake profile with barriers highlighted, the meeting brief, the draft plan to edit and approve, and a notes field for up to three next steps with a **First meeting met** checkbox.
+- **Coach dashboard**: every learner with their status, open flags, and notes. Each learner's page shows what needs attention (flags from the watcher and notes like "asked to talk"), the intake profile with barriers highlighted, the meeting brief, the draft plan to edit and approve, and a notes field for up to three next steps with a **First meeting met** checkbox. At the bottom of the learner list, **How is the agent doing?** shows the thumbs up, thumbs down, and comments learners left on AI coach replies. Feedback is kept when you start a new test session.
 
 ## How to install and run it
 

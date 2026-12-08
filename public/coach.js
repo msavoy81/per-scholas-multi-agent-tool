@@ -31,7 +31,7 @@ function message(text, kind) {
 // ======================= Learner list =======================
 
 async function showList() {
-  const list = await api('/api/coach/learners');
+  const [list, feedback] = await Promise.all([api('/api/coach/learners'), api('/api/coach/feedback')]);
   main.innerHTML = '';
 
   main.appendChild(el('div', { class: 'row', style: 'justify-content: space-between' }, [
@@ -76,6 +76,31 @@ async function showList() {
       el('div', { class: 'row' }, l.welcomeSent ? pills : [pills[0], el('span', { class: 'small muted', text: 'Open admissions →' })]),
     ]));
   });
+
+  main.appendChild(feedbackCard(feedback));
+}
+
+// What learners said under "How is the agent doing?", newest first. Kept across test sessions.
+const FEATURE_LABEL = { checkin: 'Check-in', project: 'Project practice', interview: 'Mock interview', networking: 'Networking practice', general: 'Chat' };
+function feedbackCard(list) {
+  const count = (rating) => list.filter((f) => f.rating === rating).length;
+  if (!list.length) {
+    return card('How is the agent doing?', [el('p', { class: 'muted small', text: 'No feedback yet. Learners can rate each AI coach reply in their chat.' })]);
+  }
+  return card('How is the agent doing?', [
+    el('p', { class: 'muted small', text: 'Learner feedback on AI coach replies, from every test session.' }),
+    el('div', { class: 'row', style: 'margin-bottom: 12px' }, [pill('👍 ' + count('up')), pill('👎 ' + count('down'), 'warn')]),
+  ].concat(list.map((f) => el('div', { class: 'feedback-item' }, [
+    el('p', {}, [(f.rating === 'up' ? '👍 ' : '👎 '), f.comment ? '"' + f.comment + '"' : el('span', { class: 'muted', text: 'No comment' })]),
+    el('p', { class: 'muted small', text: [f.label, FEATURE_LABEL[f.feature] || f.feature, f.testSession, ago(f.at)].join(' · ') }),
+    el('details', {}, [
+      el('summary', { class: 'small', text: 'See the reply' }),
+      el('div', { class: 'mini-chat' }, [
+        f.asked ? el('div', { class: 'bubble learner', text: f.asked }) : null,
+        el('div', { class: 'bubble agent', text: f.reply }),
+      ]),
+    ]),
+  ]))));
 }
 
 // ======================= Learner detail =======================

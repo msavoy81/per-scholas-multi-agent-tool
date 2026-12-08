@@ -22,6 +22,60 @@ function crisisBubble(text) {
   return b;
 }
 
+// "How is the agent doing?" under each AI coach reply. Safety replies (988) are not rated.
+// Same rule as canRate in lib/checks.js.
+function canRate(m) {
+  return m.role === 'agent' && !m.crisis && !/\b988\b/.test(m.text);
+}
+
+function feedbackRow(m, index) {
+  const box = el('div', { class: 'feedback' });
+  let error = '';
+  async function save(rating, comment) {
+    error = '';
+    try {
+      m.feedback = (await api('/api/learners/' + learnerId + '/feedback', 'POST', { index, rating, comment })).feedback;
+      return true;
+    } catch (e) {
+      error = 'Not saved: ' + e.message;
+      return false;
+    }
+  }
+  function draw() {
+    const f = m.feedback;
+    box.innerHTML = '';
+    const thumb = (rating, icon, label) => el('button', {
+      class: 'thumb' + (f && f.rating === rating ? ' on' : ''), 'aria-label': label, title: label,
+      'aria-pressed': String(!!f && f.rating === rating), text: icon,
+      onclick: async () => { if (await save(rating, f ? f.comment : '')) m.commenting = !m.feedback.comment; draw(); },
+    });
+    box.appendChild(el('div', { class: 'row' }, [
+      el('span', { text: 'How is the agent doing?' }),
+      thumb('up', '👍', 'Thumbs up'),
+      thumb('down', '👎', 'Thumbs down'),
+    ]));
+    if (m.commenting) {
+      const input = el('input', { type: 'text', maxlength: '500', placeholder: 'Tell us more (optional)', 'aria-label': 'Tell us more (optional)' });
+      input.value = m.draft || '';
+      input.addEventListener('input', () => { m.draft = input.value; });
+      const send = async () => {
+        if (!input.value.trim()) return;
+        if (await save(m.feedback.rating, input.value)) { m.commenting = false; m.draft = ''; }
+        draw();
+      };
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
+      box.appendChild(el('div', { class: 'feedback-comment' }, [input, el('button', { class: 'btn small', text: 'Send', onclick: send })]));
+      box.appendChild(el('p', { text: 'Saved. Your career coach can see your feedback.' }));
+    } else if (f) {
+      box.appendChild(el('p', { text: 'Thanks for the feedback.' + (f.comment ? ' You said: "' + f.comment + '"' : '') }));
+    }
+    if (error) box.appendChild(el('p', { class: 'feedback-error', text: error }));
+    if (f && f.crisis) box.appendChild(crisisBubble(CRISIS_TEXT));
+  }
+  draw();
+  return box;
+}
+
 // ---------- 1. Pick a sample learner ----------
 async function showPicker() {
   setWho('');
@@ -174,9 +228,10 @@ function renderCoach() {
     chat.appendChild(bubble('agent', "Hi! I'm your AI coach. I'm here any time for a check-in, practice explaining your work, mock interview questions, or networking practice. " +
       (me.planStatus === 'Approved' ? 'Your plan is approved, so ask me about it any time. ' : '') + 'Where would you like to start?'));
   }
-  me.coachChat.forEach((m) => {
+  me.coachChat.forEach((m, i) => {
     chat.appendChild(bubble(m.role === 'learner' ? 'learner' : 'agent', m.text));
     if (m.crisis) chat.appendChild(crisisBubble(CRISIS_TEXT));
+    if (canRate(m)) chat.appendChild(feedbackRow(m, i));
   });
   wrap.appendChild(chat);
 

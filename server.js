@@ -195,7 +195,7 @@ route('POST', '/api/learners/:id/book', async (req, res, params) => {
 });
 
 route('POST', '/api/learners/:id/chat', async (req, res, params) => {
-  const l = store.getLearner(params.id);
+  let l = store.getLearner(params.id);
   if (!l) return sendJson(res, 404, { error: 'Welcome not sent yet' });
   const body = await readBody(req);
   const feature = ['checkin', 'project', 'interview', 'networking'].includes(body.feature) ? body.feature : 'general';
@@ -204,6 +204,7 @@ route('POST', '/api/learners/:id/chat', async (req, res, params) => {
   const now = new Date().toISOString();
 
   const reply = await agents.coachReply({ learner: l, feature, text });
+  l = store.getLearner(params.id) || l; // reload: the learner may have sent feedback meanwhile
   const crisis = checks.hasCrisisWords(text); // code check, runs even if the AI misses it
 
   l.coachChat.push({ role: 'learner', text, feature, at: now });
@@ -216,6 +217,46 @@ route('POST', '/api/learners/:id/chat', async (req, res, params) => {
   store.saveLearner(l);
   log.logEvent('coach_feature_used', { learnerId: l.id, detail: feature });
   sendJson(res, 200, { reply, crisis, crisisMessage: crisis ? checks.CRISIS_MESSAGE : null });
+});
+
+// "How is the agent doing?" under an AI coach reply: thumbs up or down, plus an optional comment.
+// Kept on the reply itself and in data/sessions/feedback.json, which a new test session does not clear.
+const FEEDBACK_FILE = path.join(store.SESSION_DIR, 'feedback.json');
+route('POST', '/api/learners/:id/feedback', async (req, res, params) => {
+  const body = await readBody(req);
+  const l = store.getLearner(params.id);
+  if (!l) return sendJson(res, 404, { error: 'Welcome not sent yet' });
+  const index = Number(body.index);
+  const m = Number.isInteger(index) ? l.coachChat[index] : null;
+  if (!checks.canRate(m)) return sendJson(res, 400, { error: 'This message cannot be rated' });
+  if (!['up', 'down'].includes(body.rating)) return sendJson(res, 400, { error: 'Pick thumbs up or thumbs down' });
+  const comment = String(body.comment || '').trim().slice(0, 500);
+  const now = new Date().toISOString();
+  const before = m.feedback || {};
+  const crisis = checks.hasCrisisWords(comment); // same code check as the chat
+
+  m.feedback = { rating: body.rating, comment, crisis, at: now };
+  if (crisis && comment !== before.comment) {
+    l.notes.push({ at: now, type: 'crisis_words', text: 'Crisis words came up in feedback about the AI coach. 988 information was shown.', open: true });
+    log.logEvent('crisis_shown', { learnerId: l.id, detail: 'coach feedback' });
+  }
+  store.saveLearner(l);
+
+  const asked = l.coachChat[index - 1];
+  store.writeJson(FEEDBACK_FILE, checks.upsertFeedback(store.readJson(FEEDBACK_FILE, []), {
+    testSession: 'T' + store.getMeta().testSession,
+    learnerId: l.id,
+    label: l.label,
+    index,
+    rating: body.rating,
+    comment,
+    feature: (asked && asked.feature) || 'general',
+    asked: asked && asked.role === 'learner' ? asked.text : '',
+    reply: m.text,
+    at: now,
+  }));
+  if (body.rating !== before.rating) log.logEvent('coach_feedback', { learnerId: l.id, detail: 'thumbs ' + body.rating });
+  sendJson(res, 200, { feedback: m.feedback });
 });
 
 route('POST', '/api/learners/:id/coach-request', async (req, res, params) => {
@@ -337,6 +378,11 @@ route('GET', '/api/coach/learners', (req, res) => {
     };
   });
   sendJson(res, 200, list);
+});
+
+// Feedback on AI coach replies, newest first.
+route('GET', '/api/coach/feedback', (req, res) => {
+  sendJson(res, 200, store.readJson(FEEDBACK_FILE, []).reverse());
 });
 
 const watching = new Set(); // learner ids with a watcher review in progress
