@@ -137,6 +137,13 @@
       "id": "J1",
       "label": "Jordan Reyes",
       "shortDescription": "Career changer, new to tech",
+      "profile": {
+        "summary": "Coming from six years in restaurants, often the one who got the card reader working again. Enrolling in IT Support for steadier hours and a career with room to grow.",
+        "barriers": [{ "type": "work schedule", "detail": "Part-time restaurant job on evenings and weekends" }],
+        "worries": "Interviews. Gets nervous and goes blank.",
+        "timing": "Feels ready.",
+        "supportPreferences": "A clear weekly plan and short texts."
+      },
       "record": {
         "fictional": true,
         "interviewDate": "2026-11-10",
@@ -146,6 +153,7 @@
         "whyNow": "Wants steadier hours and a career with room to grow. New to tech and ready to learn.",
         "whyNowShort": "you want steadier hours and a career with room to grow",
         "scheduleConversation": "Available during the day. Keeps a part-time restaurant job on evenings and weekends.",
+        "scheduleShort": "you're free during the day and keep a part-time restaurant job on evenings and weekends",
         "barriersMentioned": [
           "work schedule"
         ],

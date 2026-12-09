@@ -47,7 +47,7 @@ function readBody(req) {
 function learnerView(l) {
   const { record, flags, rejectedFlags, brief, coachNotes, notes, plan, outreachDraft, watcherReviewedAt, ...rest } = l;
   const approved = plan && plan.status === 'Approved';
-  return { ...rest, track: record.track, week: weekOf(l), planStatus: plan ? plan.status : 'none', plan: approved ? plan : null };
+  return { ...rest, about: intake.learnerProfile(record, l.intake.answers), track: record.track, week: weekOf(l), planStatus: plan ? plan.status : 'none', plan: approved ? plan : null };
 }
 
 function weekOf(l) {
@@ -186,6 +186,36 @@ route('POST', '/api/learners/:id/intake/answer', async (req, res, params) => {
   store.saveLearner(l);
   if (done) draftInBackground(l.id); // plan and prep agent drafts for the coach
   sendJson(res, 200, { messages: l.intake.messages, step: l.intake.step, total: intake.QUESTIONS.length, done, crisis });
+});
+
+// Day One Crew: intake is already done, so the learner only checks the summary.
+// "Looks right" confirms it. "Something is off" sends a correction, and the intake agent updates the profile.
+// Either way, plan & prep then drafts the plan and brief for the coach.
+route('POST', '/api/learners/:id/profile', async (req, res, params) => {
+  const correction = String((await readBody(req)).correction || '').trim().slice(0, 1000);
+  let l = store.getLearner(params.id);
+  if (!l || !l.intake.profile) return sendJson(res, 404, { error: 'There is no profile to check yet.' });
+  if (checks.hasCrisisWords(correction)) { // code check: this needs a person, not a profile update
+    l.notes.push({ at: new Date().toISOString(), type: 'crisis_words', text: 'Crisis words came up while checking their profile. 988 information was shown.', open: true });
+    store.saveLearner(l);
+    log.logEvent('crisis_shown', { learnerId: l.id, detail: 'profile' });
+    return sendJson(res, 200, { crisis: true });
+  }
+  if (l.intake.confirmedAt) return sendJson(res, 200, { crisis: false });
+  let profile = l.intake.profile;
+  if (correction) {
+    const record = store.getRecordForAgents(l.id);
+    const updated = await crew.during('intake', l.id, () => agents.intakeProfile({ record, answers: { ...l.intake.answers, correction }, skipped: l.intake.skipped, current: l.intake.profile }));
+    profile = { ...updated, correction }; // in the learner's own words, for the coach and the other agents
+    l = store.getLearner(params.id) || l; // reload: something else may have been saved meanwhile
+    if (l.intake.confirmedAt) return sendJson(res, 200, { crisis: false });
+  }
+  l.intake.profile = profile;
+  l.intake.confirmedAt = new Date().toISOString();
+  store.saveLearner(l);
+  log.logEvent(correction ? 'profile_corrected' : 'profile_confirmed', { learnerId: l.id });
+  draftInBackground(l.id);
+  sendJson(res, 200, { crisis: false });
 });
 
 route('GET', '/api/learners/:id/slots', (req, res) => {
@@ -466,7 +496,7 @@ route('GET', '/api/coach/desk', (req, res) => {
   sendJson(res, 200, {
     learners: learners.map((l) => ({
       id: l.id, label: l.label, track: l.record.track, week: weekOf(l), status: l.status,
-      intake: { started: l.intake.started, profile: l.intake.profile, skipped: l.intake.skipped },
+      intake: { confirmed: !!l.intake.confirmedAt, profile: l.intake.profile, skipped: l.intake.skipped },
       brief: l.brief, plan: l.plan, meeting: l.meeting, flags: l.flags || [], notes: l.notes.map((n, i) => ({ ...n, i })),
       coachChat: l.coachChat, coachMessages: l.coachMessages || [], outreachDraft: l.outreachDraft || null,
       facts: checks.quietFacts(l), drafting: drafting.has(l.id), watching: watching.has(l.id),
@@ -502,7 +532,7 @@ route('POST', '/api/coach/learners/:id/outreach-draft', async (req, res, params)
   const raw = await crew.during('plan', l.id, () => agents.outreachDraft({ learner: l, flags, asked }));
   const fresh = store.getLearner(params.id);
   if (!fresh) return sendJson(res, 404, { error: 'No such learner' });
-  fresh.outreachDraft = { key, text: checks.fillNames(raw, crew.firstName(fresh), crew.COACH.first), at: new Date().toISOString() };
+  fresh.outreachDraft = { key, text: checks.fillNames(raw, crew.firstName(fresh), crew.COACH.sign), at: new Date().toISOString() };
   store.saveLearner(fresh);
   log.logEvent('outreach_drafted', { learnerId: l.id });
   sendJson(res, 200, { text: fresh.outreachDraft.text });
@@ -518,7 +548,7 @@ function closeItems(l, decision) {
   if (decision === 'reach_out') l.notes.filter((n) => n.open && n.type === 'coach_request').forEach((n) => Object.assign(n, { open: false, handledAt: now }));
 }
 
-// "Send as Dana": the message shows in the learner's own view of this app. Nothing is texted or emailed.
+// "Send": the message shows in the learner's own view of this app. Nothing is texted or emailed.
 route('POST', '/api/coach/learners/:id/send', async (req, res, params) => {
   const text = String((await readBody(req)).text || '').trim().slice(0, 1000);
   const l = store.getLearner(params.id);
@@ -753,19 +783,36 @@ function quickStart(id) {
 
 // Day One Crew: Jordan (the learner in the demo) plus three learners already in the program.
 // Only adds who is missing, so it is safe to call every time a page opens.
-const CREW_LEARNERS = ['J1', 'M1', 'P1', 'L1'];
-function readyCrew(intakeDone) {
+const CREW_LEARNERS = ['M1', 'P1', 'L1'];
+function readyCrew(confirmed) {
+  readyJordan(confirmed);
   CREW_LEARNERS.filter((id) => !store.getLearner(id)).forEach((id) => {
-    if (id === 'J1' && intakeDone) return quickStart(id);
     const l = store.createSession(id);
     const pre = store.getSample(id).preload;
-    if (!pre) return;
     if (pre.planApproved) {
       l.plan = { weeks: mock.draftWeeks(l.record, l.intake.profile), status: 'Approved', draftedAt: l.welcomeSentAt, approvedAt: l.welcomeSentAt, source: 'sample', editedByCoach: false };
       l.brief = mock.draftBrief(l.record, l.intake.profile, l.intake.skipped, l.notes);
     }
     watchInBackground(l); // the watcher really reviews their last few weeks
   });
+}
+
+// Jordan arrives with intake done: the answers and profile are sample data, and Jordan
+// still has to confirm them. With confirmed, that is done too and a meeting is booked.
+function readyJordan(confirmed) {
+  const l = store.createSession('J1');
+  if (l.intake.profile) return;
+  const now = new Date().toISOString();
+  const answers = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'demo', 'intake-answers.json'), 'utf8')).J1;
+  l.intake = { started: true, step: intake.QUESTIONS.length, answers, skipped: [], messages: [], profile: structuredClone(store.getSample('J1').profile), completedAt: now };
+  l.status = 'booking';
+  if (confirmed) {
+    l.intake.confirmedAt = now;
+    l.meeting = { slot: sampleSlots()[0], bookedAt: now };
+    l.status = 'active';
+  }
+  store.saveLearner(l);
+  if (confirmed) draftInBackground(l.id);
 }
 
 route('POST', '/api/demo/ready', (req, res) => {
@@ -779,7 +826,7 @@ route('POST', '/api/demo/reset', async (req, res) => {
   if (watching.size || drafting.size || crew.busyWith().length) return sendJson(res, 409, { error: 'An agent is still working. Try again in a few seconds.' });
   const meta = store.newTestSession();
   log.logEvent('test_session_started', {});
-  readyCrew(!!body.intakeDone);
+  readyCrew(!!body.confirmed);
   sendJson(res, 200, meta);
 });
 

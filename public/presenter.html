@@ -18,8 +18,8 @@
       <h2>Start a fresh run</h2>
       <p>Saves a copy of every chat, then clears them. Jordan starts over, and the Watcher reviews the other three learners again (give it about 15 seconds).</p>
       <div class="row">
-        <button class="btn go" id="full">Jordan starts at intake</button>
-        <button class="btn" id="short">Intake already done</button>
+        <button class="btn go" id="full">Jordan checks the profile first</button>
+        <button class="btn" id="short">Profile already confirmed</button>
       </div>
       <p id="msg" role="status"></p>
     </section>
@@ -35,10 +35,10 @@
       document.getElementById('mode').textContent = s.mockMode ? 'Practice mode: pre-written replies' : 'Live mode: real AI replies';
       document.getElementById('mode-note').textContent = s.mockMode ? 'To go live, stop the tool in Terminal and run npm start.' : 'Each reply uses a little API credit.';
     });
-    function reset(button, intakeDone) {
+    function reset(button, confirmed) {
       confirmClick(button, 'This clears the current run.', async () => {
         msg.textContent = 'Setting up…';
-        try { await api('/api/demo/reset', 'POST', { intakeDone }); sessionStorage.clear(); msg.textContent = 'Ready. Open the welcome screen, or refresh it if it is already open.'; } catch (e) { msg.textContent = e.message; }
+        try { await api('/api/demo/reset', 'POST', { confirmed }); sessionStorage.clear(); msg.textContent = 'Ready. Open the welcome screen, or refresh it if it is already open.'; } catch (e) { msg.textContent = e.message; }
       });
     }
     reset(document.getElementById('full'), false);

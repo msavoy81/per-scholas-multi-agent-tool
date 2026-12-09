@@ -4,7 +4,7 @@ const STEPS = [
   { id: 'new', name: 'New learners', icon: 'identification-card' },
   { id: 'plans', name: 'Approve plans', icon: 'check-square' },
   { id: 'flags', name: 'Flags', icon: 'flag' },
-  { id: 'week', name: 'This week', icon: 'chart-bar' },
+  { id: 'week', name: 'Week & feedback', icon: 'chart-bar' },
 ];
 const SURE = { high: 'Very likely', medium: 'Possible', low: 'Unsure' };
 const RANK = { high: 3, medium: 2, low: 1 };
@@ -73,16 +73,18 @@ function brief(l) {
     l.plan && l.plan.status === 'Draft' ? el('button', { class: 'btn go push', text: 'Review the plan', onclick: () => go('plans') }) : null,
     l.plan && l.plan.status === 'Approved' ? el('span', { class: 'tag high push' }, [icon('check-circle'), 'Plan approved']) : null,
   ]);
-  if (!p) return panel([head, el('p', { text: l.intake.started ? `${first(l)} is partway through intake. The brief appears here when it's done.` : `${first(l)} has been welcomed and hasn't started intake yet.` })]);
+  if (!p) return panel([head, el('p', { text: `${first(l)} has been welcomed.` })]);
   const b = l.brief;
+  if (!b && !l.intake.confirmed) return panel([head, el('p', { text: `${first(l)} hasn't checked their profile yet. Plan & prep writes the brief and plan as soon as they do.` })]);
   if (!b) return panel([head, el('p', { class: 'wait', text: 'Plan & prep is writing the brief' })]);
   return panel([
     head,
     el('p', { style: 'font-size: 20px', text: b.whoTheyAre }),
+    p.correction ? el('div', { class: 'stack tight' }, [el('h3', { text: first(l) + ' corrected their profile' }), el('p', { class: 'quote', text: '“' + p.correction + '”' })]) : null,
     el('div', { class: 'stack tight' }, [
       el('h3', { text: 'Barriers they chose to share' }),
       p.barriers.length
-        ? el('div', { class: 'row' }, p.barriers.map((x) => el('span', { class: 'tag medium', title: x.detail, text: x.type })))
+        ? el('div', { class: 'row' }, p.barriers.map((x) => el('span', { class: 'tag medium', title: x.detail, text: x.type === 'other' && x.detail ? x.detail : x.type })))
         : el('p', { text: 'None shared' }),
     ]),
     b.worthAskingFirst && b.worthAskingFirst.length ? el('div', { class: 'stack tight' }, [el('h3', { text: 'Worth asking first' }), el('ul', { class: 'bullets' }, b.worthAskingFirst.map((t) => el('li', { text: t })))]) : null,
@@ -244,7 +246,7 @@ function showFlag(l) {
 
   const box = el('textarea', { rows: '4', 'aria-label': 'Message to ' + first(l), style: 'background: var(--mint); border-color: var(--mint-2); color: var(--deep); font-size: 19px' });
   const label = el('div', { class: 'by' }, [icon('calendar-check'), alert ? 'Your own words are best here, so there is no draft.' : 'Plan & prep is drafting a message…']);
-  const send = el('button', { class: 'btn go' }, [icon('paper-plane-tilt'), 'Send as Dana']);
+  const send = el('button', { class: 'btn go' }, [icon('paper-plane-tilt'), 'Send']);
   send.addEventListener('click', () => press(send, err, async () => {
     await api(`/api/coach/learners/${l.id}/send`, 'POST', { text: box.value });
     await after(`Sent. ${first(l)} will see it in Day One Crew.`);
@@ -335,7 +337,7 @@ async function crewChanged() {
 }
 
 (async () => {
-  $('who').textContent = 'Dana Okafor · Career coach';
+  $('who').textContent = 'Career coach';
   try {
     await api('/api/demo/ready', 'POST');
     await load(true);

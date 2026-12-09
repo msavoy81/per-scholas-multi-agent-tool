@@ -1,19 +1,17 @@
-// learn.js: the learner path. Intake, My plan, Practice, Need a person.
+// learn.js: the learner path. My profile, My plan, Practice, Need a person.
 
 const ID = 'J1';
-const COACH = 'Dana';
 const STEPS = [
-  { id: 'intake', name: 'Intake', icon: 'clipboard-text' },
+  { id: 'profile', name: 'My profile', icon: 'clipboard-text' },
   { id: 'plan', name: 'My plan', icon: 'calendar-check' },
   { id: 'practice', name: 'Practice', icon: 'chats-circle' },
   { id: 'person', name: 'Need a person', icon: 'hand-waving' },
 ];
 const QUESTIONS = ['Tell me about yourself', 'A time you solved a problem under pressure', 'Why are you switching into tech?', 'Explain a tech issue simply'];
-const CRISIS_TEXT = 'You can call or text 988 (the Suicide & Crisis Lifeline in the US) any time, day or night. If you are in immediate danger, call 911. ' + COACH + ' has been notified and will reach out.';
+const CRISIS_TEXT = 'You can call or text 988 (the Suicide & Crisis Lifeline in the US) any time, day or night. If you are in immediate danger, call 911. Your career coach has been notified and will reach out.';
 
 let me = null;
 let step = null;
-let intake = null; // { messages, step, total, done }
 let seenMessages = 0;
 let checkCrew = () => {};
 
@@ -25,7 +23,7 @@ function go(id) {
   history.replaceState(null, '', '#' + id);
   if (id === 'person') { seenMessages = (me.coachMessages || []).length; sessionStorage.setItem('seen', seenMessages); }
   drawNav();
-  ({ intake: showIntake, plan: showPlan, practice: showPractice, person: showPerson })[id]();
+  ({ profile: () => showProfile(), plan: showPlan, practice: showPractice, person: showPerson })[id]();
   $('work').scrollTop = 0;
 }
 
@@ -43,88 +41,55 @@ function careCard() {
   ], 'care');
 }
 
-// ---------- Intake ----------
-async function showIntake() {
-  if (me.intake.profile && !(intake && intake.justDone)) {
-    const p = me.intake.profile;
-    return show([
-      heading('Your intake is done', `${COACH} reads this before you meet, so you don't start from scratch.`),
-      panel([
-        el('h3', { text: 'What you shared' }),
-        el('p', {}, [el('strong', { text: 'What could get in the way: ' }), p.barriers.length ? p.barriers.map((b) => b.type).join(', ') : 'nothing shared']),
-        el('p', {}, [el('strong', { text: 'How you like support: ' }), p.supportPreferences]),
-      ]),
-      el('div', {}, [el('button', { class: 'btn go', text: 'See my plan', onclick: () => go('plan') })]),
-    ]);
-  }
-  if (!me.intake.started) {
-    const err = el('p', { class: 'error', role: 'alert' });
-    const start = el('button', { class: 'btn go', text: "Let's start" });
-    start.addEventListener('click', () => press(start, err, async () => {
-      intake = await api(base + '/intake/start', 'POST');
-      me.intake.started = true;
-      if (step === 'intake') drawIntake();
-    }));
-    return show([
-      heading("Congratulations, you're in!", 'A few quick questions, so your support starts on day one.'),
-      panel([
-        el('p', { text: 'Why are you enrolling? What could get in the way? Every question is optional, and you can skip any of them.' }),
-        el('p', { class: 'soft', text: `The Intake assistant is an AI. What you share goes to ${COACH} and your practice coach. It is never used for admissions decisions.` }),
-        el('div', { class: 'row' }, [start, el('button', { class: 'btn quiet', text: 'Not now', onclick: () => go('practice') })]),
-        err,
-      ]),
-    ]);
-  }
-  if (!intake) intake = await api(base + '/intake/start', 'POST');
-  if (step === 'intake') drawIntake();
+// ---------- My profile ----------
+// Intake is already done. The learner sees what the crew knows about them and where it came from, then confirms or corrects it.
+function aboutMe() {
+  const v = me.about;
+  const when = new Date(v.date + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+  const said = (t) => (t ? '“' + t + '”' : '');
+  const rows = [['Track', v.track], ['Background', v.background], ['Why now', v.why], ['Schedule', v.schedule], ['Worries', said(v.worries)], ['Support', said(v.support)], ['You corrected', said(me.intake.profile.correction)]];
+  return [
+    el('div', {}, [el('h2', { text: me.label }), el('p', { class: 'soft', text: 'From your application and intake, ' + when })]),
+    el('dl', { class: 'known' }, rows.filter((r) => r[1]).flatMap(([k, t]) => [el('dt', { text: k }), el('dd', { text: t })])),
+  ];
 }
 
-function drawIntake(waiting, draft, problem) {
-  const talk = el('div', { class: 'talk' });
-  intake.messages.forEach((m) => {
-    talk.appendChild(el('div', { class: 'say' + (m.role === 'learner' ? ' me' : '') }, m.role === 'learner' ? [m.text === '(skipped)' ? 'Skipped' : m.text] : rich(m.text)));
-    if (m.crisis) talk.appendChild(careCard());
+function showProfile(crisis) {
+  if (me.intake.confirmedAt) {
+    return show([
+      heading('Your profile is set', "Your coach reads it before you meet, so you don't start from scratch."),
+      me.meeting ? null : panel([el('h2', { text: 'Next, pick a time to meet your coach' }), slotPicker(() => go('plan'))]),
+      panel(aboutMe()),
+      el('div', {}, [el('button', { class: 'btn' + (me.meeting ? ' go' : ''), text: 'See my plan', onclick: () => go('plan') })]),
+    ]);
+  }
+  const err = el('p', { class: 'error', role: 'alert' });
+  const save = async (correction) => {
+    setTimeout(checkCrew, 150);
+    const r = await api(base + '/profile', 'POST', { correction });
+    await loadMe();
+    checkCrew();
+    if (step === 'profile') { showProfile(r.crisis); $('work').scrollTop = 0; }
+  };
+  const right = el('button', { class: 'btn go' }, [icon('check-circle'), 'Looks right']);
+  right.addEventListener('click', () => press(right, err, () => save('')));
+  const box = el('textarea', { rows: '2', placeholder: 'What should we change or add?', 'aria-label': 'What should we change or add?' });
+  const send = el('button', { class: 'btn go', text: 'Send' });
+  const wait = el('p', { class: 'wait', text: 'Updating your profile', hidden: '' });
+  send.addEventListener('click', () => {
+    if (!box.value.trim()) return;
+    wait.hidden = false;
+    right.disabled = true;
+    press(send, err, () => save(box.value.trim())).then(() => { wait.hidden = true; right.disabled = false; });
   });
-  const kids = [heading('Intake', 'Every question is optional.'), talk];
-  if (waiting) kids.push(el('p', { class: 'wait', text: 'Reading your answer' }));
-  else if (intake.done) {
-    kids.push(panel([
-      el('h2', { text: `Next, pick a time to meet ${COACH}` }),
-      slotPicker(() => go('plan')),
-      el('div', {}, [el('button', { class: 'btn quiet', text: 'Not now', onclick: () => go('plan') })]),
-    ]));
-  } else {
-    const box = el('textarea', { rows: '2', placeholder: 'Type your answer', 'aria-label': 'Your answer' });
-    box.value = draft || '';
-    const send = () => { if (box.value.trim()) answer({ text: box.value.trim() }); };
-    box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
-    kids.push(el('div', { class: 'compose' }, [box, el('button', { class: 'btn go', text: 'Send', onclick: send })]));
-    kids.push(el('p', { class: 'error', role: 'alert', text: problem || '' }));
-    kids.push(el('div', { class: 'row' }, [
-      el('span', { class: 'soft small', text: `Question ${intake.step + 1} of ${intake.total}` }),
-      el('button', { class: 'btn text push', text: 'Skip this one', onclick: () => answer({ skip: true }) }),
-      el('button', { class: 'btn quiet', text: 'Skip the rest', onclick: () => answer({ skip: true, skipRest: true }) }),
-    ]));
-    setTimeout(() => box.focus({ preventScroll: true }), 30);
-  }
-  show(kids);
-  $('work').scrollTop = $('work').scrollHeight;
-}
-
-async function answer(body) {
-  const before = intake;
-  intake = { ...before, messages: before.messages.concat({ role: 'learner', text: body.skip ? '(skipped)' : body.text }) };
-  drawIntake(true);
-  setTimeout(checkCrew, 150);
-  let problem = '';
-  try {
-    intake = await api(base + '/intake/answer', 'POST', body);
-    if (intake.done) { await loadMe(); intake.justDone = true; }
-  } catch (e) {
-    intake = before;
-    problem = 'That did not go through. Try again.';
-  }
-  if (step === 'intake') drawIntake(false, problem ? body.text : '', problem);
+  const fix = el('div', { class: 'compose', hidden: '' }, [box, send]);
+  const wrong = el('button', { class: 'btn', text: 'Something is off', 'aria-expanded': 'false', onclick: () => { fix.hidden = false; wrong.setAttribute('aria-expanded', 'true'); box.focus(); } });
+  show([
+    heading("Congratulations, you're in!", 'Here is what you told us so far. Does it look right?'),
+    crisis ? careCard() : null,
+    panel([...aboutMe(), el('div', { class: 'row' }, [right, wrong]), fix, wait, err]),
+    el('p', { class: 'notice', text: 'Your career coach and your AI practice coach both use this profile, so you never have to start over.' }),
+  ]);
 }
 
 function slotPicker(then) {
@@ -134,7 +99,6 @@ function slotPicker(then) {
     const b = el('button', { class: 'btn', text: s });
     b.addEventListener('click', () => press(b, err, async () => {
       await api(base + '/book', 'POST', { slot: s });
-      if (intake) intake.justDone = false;
       await loadMe();
       then();
     }));
@@ -145,23 +109,22 @@ function slotPicker(then) {
 
 // ---------- My plan ----------
 function showPlan() {
-  if (intake) intake.justDone = false;
   if (me.plan) {
     return show([
-      el('div', { class: 'row' }, [heading('My plan'), el('span', { class: 'tag high push' }, [icon('check-circle'), 'Approved by ' + COACH])]),
+      el('div', { class: 'row' }, [heading('My plan'), el('span', { class: 'tag high push' }, [icon('check-circle'), 'Approved by your coach'])]),
       panel([el('ol', { class: 'weeks' }, me.plan.weeks.map((w) => el('li', {}, [el('b', { text: w.label }), el('span', { text: w.goal })])))]),
       el('div', {}, [el('button', { class: 'btn go', text: 'Start practicing', onclick: () => go('practice') })]),
     ]);
   }
-  const done = !!me.intake.profile;
+  const done = !!me.intake.confirmedAt;
   show([
     heading('My plan'),
     panel([
-      el('h2', { text: done ? `${COACH} is reviewing your plan` : 'Your plan starts with intake' }),
+      el('h2', { text: done ? 'Your coach is reviewing your plan' : 'First, check your profile' }),
       el('p', { text: done
-        ? `Plan & prep drafts it from what you shared. You'll see it here as soon as ${COACH} approves it.`
-        : `Answer what you like, skip the rest. Plan & prep drafts a plan, and ${COACH} approves it before you see it.` }),
-      el('div', {}, [el('button', { class: 'btn go', text: done ? 'Practice while you wait' : 'Go to intake', onclick: () => go(done ? 'practice' : 'intake') })]),
+        ? `Plan & prep drafts it from your profile. You'll see it here as soon as your coach approves it.`
+        : 'Plan & prep drafts a plan from it, and your coach approves the plan before you see it.' }),
+      el('div', {}, [el('button', { class: 'btn go', text: done ? 'Practice while you wait' : 'Check my profile', onclick: () => go(done ? 'practice' : 'profile') })]),
     ]),
   ]);
 }
@@ -185,7 +148,7 @@ function showPractice() {
     ]),
   ];
   (p.mode === 'interview' ? interviewKids : chatKids)(kids);
-  kids.push(el('p', { class: 'notice', text: `Your practice coach is an AI, not a person. ${COACH} may review what you write here.` }));
+  kids.push(el('p', { class: 'notice', text: `Your practice coach is an AI, not a person. Your career coach may review what you write here.` }));
   show(kids);
 }
 
@@ -198,7 +161,7 @@ function interviewKids(kids) {
   kids.push(el('div', { class: 'chips' }, QUESTIONS.map((q) => chip(q, !p.own && p.question === q, () => newQuestion(q))).concat(chip('My own question', p.own, () => newQuestion('', true)))));
 
   if (p.question === null) {
-    kids.push(panel([el('h2', { text: 'Which one makes you most nervous?' }), el('p', { class: 'soft', text: 'Start there. Nobody sees your first try but you, your practice coach, and ' + COACH + '.' })]));
+    kids.push(panel([el('h2', { text: 'Which one makes you most nervous?' }), el('p', { class: 'soft', text: 'Start there. Nobody sees your first try but you, your practice coach, and your career coach.' })]));
     return;
   }
   if (p.answer !== null) {
@@ -287,7 +250,7 @@ function rating(m, index) {
     box.className = 'stack tight push' + (open ? ' wide' : '');
     const kids = [el('div', { class: 'rate' }, [
       'Helpful?', thumb('up', 'Yes, helpful'), thumb('down', 'No, not helpful'),
-      f && !open ? el('span', { text: 'Thanks, ' + COACH + ' can see this.' }) : null,
+      f && !open ? el('span', { text: 'Thanks, your career coach can see this.' }) : null,
     ])];
     if (open) {
       const input = el('input', { type: 'text', maxlength: '500', placeholder: 'Add a comment (optional)', 'aria-label': 'Add a comment (optional)' });
@@ -356,18 +319,18 @@ async function sendChat(text) {
 function showPerson() {
   const messages = (me.coachMessages || []).slice().reverse();
   show([
-    heading('Need a person?', `${COACH} is your career coach. You can reach out any time, for any reason.`),
+    heading('Need a person?', 'Your career coach is a person. You can reach out any time, for any reason.'),
     ...messages.map((m) => panel([
-      el('div', { class: 'row' }, [el('div', { class: 'face sm', text: 'DO' }), el('b', { text: 'Message from ' + COACH }), el('span', { class: 'soft small push', text: ago(m.at) })]),
+      el('div', { class: 'row' }, [el('div', { class: 'face sm' }, [icon('chalkboard-teacher')]), el('b', { text: 'Message from your career coach' }), el('span', { class: 'soft small push', text: ago(m.at) })]),
       el('p', { class: 'answer', text: m.text }),
     ])),
     panel([
-      el('h2', { text: `Ask ${COACH} to reach out` }),
-      el('p', { class: 'soft', text: `${COACH} gets a short summary, so you don't have to start over.` }),
+      el('h2', { text: 'Ask your coach to reach out' }),
+      el('p', { class: 'soft', text: "They get a short summary, so you don't have to start over." }),
       el('div', {}, [el('button', { class: 'btn go', onclick: () => openModal('need a person') }, [icon('hand-waving'), 'Talk to my coach'])]),
     ]),
     panel(me.meeting
-      ? [el('h2', { text: 'Your next meeting' }), el('p', { text: me.meeting.slot + ' with ' + COACH })]
+      ? [el('h2', { text: 'Your next meeting' }), el('p', { text: me.meeting.slot + ' with your career coach' })]
       : [el('h2', { text: 'Book a time' }), slotPicker(() => go('person'))]),
     el('p', { class: 'notice', text: 'In a crisis, call or text 988 any time, day or night. If you are in immediate danger, call 911.' }),
   ]);
@@ -377,19 +340,19 @@ let lastFocus = null;
 function openModal(from) {
   lastFocus = document.activeElement;
   const err = el('p', { class: 'error', role: 'alert' });
-  const yes = el('button', { class: 'btn go', text: 'Yes, let ' + COACH + ' know' });
+  const yes = el('button', { class: 'btn go', text: 'Yes, let them know' });
   yes.addEventListener('click', () => press(yes, err, async () => {
     await api(base + '/coach-request', 'POST', { from });
     $('modal').replaceChildren(panel([
-      el('h2', { id: 'modal-title', text: COACH + ' knows you want to talk' }),
+      el('h2', { id: 'modal-title', text: 'Your coach knows you want to talk' }),
       el('p', { text: 'Look for a message here, under Need a person.' }),
       el('div', {}, [el('button', { class: 'btn go', text: 'Done', onclick: closeModal })]),
     ]));
     checkCrew();
   }));
   $('modal').replaceChildren(panel([
-    el('h2', { id: 'modal-title', text: 'Talk to ' + COACH + '?' }),
-    el('p', { text: `We'll let ${COACH} know, with a short summary of your recent practice.` }),
+    el('h2', { id: 'modal-title', text: 'Talk to your career coach?' }),
+    el('p', { text: `We'll let them know, with a short summary of your recent practice.` }),
     el('div', { class: 'row' }, [yes, el('button', { class: 'btn quiet', text: 'Not now', onclick: closeModal })]),
     err,
   ]));
@@ -420,6 +383,6 @@ async function crewChanged(d) {
   seenMessages = Number(sessionStorage.getItem('seen') || 0);
   if (seenMessages > (me.coachMessages || []).length) seenMessages = 0;
   const wanted = location.hash.slice(1);
-  go(STEPS.some((s) => s.id === wanted) ? wanted : me.intake.profile ? 'practice' : 'intake');
+  go(STEPS.some((s) => s.id === wanted) ? wanted : me.intake.confirmedAt ? 'practice' : 'profile');
   checkCrew = followCrew('/api/crew/learner/' + ID, false, crewChanged);
 })();

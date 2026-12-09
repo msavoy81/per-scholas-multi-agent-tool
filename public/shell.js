@@ -26,8 +26,8 @@ function drawCrew(d, you) {
     el('h3', { text: 'Your crew' }),
     el('div', { class: 'lead' }, [
       el('div', { class: 'row', style: 'flex-wrap: nowrap' }, [
-        el('div', { class: 'face', text: d.coach.initials }),
-        el('div', {}, [el('b', { text: you ? 'You, ' + d.coach.first : d.coach.name }), el('span', { text: you ? 'You make the calls' : 'Your career coach' })]),
+        el('div', { class: 'face' }, [icon('chalkboard-teacher')]),
+        el('div', {}, [el('b', { text: you ? 'You' : 'Your career coach' }), el('span', { text: you ? 'Career coach' : 'A person, not an AI' })]),
       ]),
       el('p', { text: d.coach.line }),
     ]),

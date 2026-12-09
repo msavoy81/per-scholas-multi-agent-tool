@@ -34,7 +34,7 @@
     document.getElementById('learner').prepend(icon('student'));
     document.getElementById('coach').prepend(icon('chalkboard-teacher'));
     document.querySelectorAll('.start').forEach((a) => a.append(icon('arrow-right')));
-    document.getElementById('medal').append(icon('clipboard-text'), icon('calendar-check'), el('span', { class: 'face', text: 'DO' }), icon('chats-circle'), icon('eye'));
+    document.getElementById('medal').append(icon('clipboard-text'), icon('calendar-check'), el('span', { class: 'face' }, [icon('chalkboard-teacher')]), icon('chats-circle'), icon('eye'));
     api('/api/demo/ready', 'POST').catch(() => {});
   </script>
 </body>

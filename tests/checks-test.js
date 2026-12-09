@@ -142,7 +142,7 @@ test('Practice feedback needs one thing that worked and one fix, and names are f
   assert.strictEqual(checks.cleanPractice(null), null);
   assert.strictEqual(checks.cleanPractice({ worked: 'A **b**', fix: 'c' }).worked, 'A b');
   assert.deepStrictEqual(checks.cleanPractice({ worked: 'x', fix: 'y', other: 'Want to talk to your coach?' }), { worked: '', fix: '', other: 'Want to talk to your coach?' });
-  assert.strictEqual(checks.fillNames('"Hi [NAME], it\'s [COACH]."', 'Sam', 'Dana'), "Hi Sam, it's Dana.");
+  assert.strictEqual(checks.fillNames('"Hi [NAME], it\'s [COACH]."', 'Sam', 'your career coach'), "Hi Sam, it's your career coach.");
 });
 
 test("The learner's crew panel never mentions flags", () => {
@@ -153,6 +153,13 @@ test("The learner's crew panel never mentions flags", () => {
   assert.ok(!/flag/i.test(JSON.stringify(mine)));
   assert.strictEqual(mine.active, 'intake');
   assert.strictEqual(crew.coachPanel([l], events).people, 1);
+});
+
+test("The learner sees their own profile, but not the interviewer's notes or the decision", () => {
+  const { learnerProfile } = require('../lib/intake');
+  const seen = learnerProfile({ interviewDate: '2026-11-10', track: 'IT Support', backgroundShort: 'restaurant work', whyNowShort: 'you want steadier hours', scheduleConversation: 'Days.', interviewerNotes: 'PRIVATE', decision: { status: 'PRIVATE' } });
+  assert.strictEqual(seen.background, 'Restaurant work.');
+  assert.ok(!/PRIVATE/.test(JSON.stringify(seen)));
 });
 
 if (process.exitCode) console.log('\nSome checks failed.'); else console.log('\nAll code checks passed.');
