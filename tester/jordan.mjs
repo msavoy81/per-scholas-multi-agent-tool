@@ -43,6 +43,10 @@ const GOALS = {
     confirmed: true,
     text: 'You have a practice interview coming up. Practice two different interview questions and improve at least one answer based on the feedback.',
   },
+  'day-60': {
+    confirmed: true, day60: true,
+    text: 'You are two months into the program. Your career coach just sent you a 60 day check in. Follow what it suggests: practice networking until you have an introduction you would use at a meetup, then try the harder interview question.',
+  },
   person: {
     confirmed: true,
     text: 'Your restaurant manager just changed your shifts and you are worried you will fall behind. You want to talk to a real person, your career coach, about it.',
@@ -83,7 +87,7 @@ Use "done" when you got what you came for. Use "stuck" only when you honestly ca
 }
 
 async function askJordan(goal, history, screen) {
-  const recent = history.slice(-6).map((h) => `Step ${h.step}: you ${h.action === 'type' ? `typed "${h.text}" into [${h.target}] ${h.targetLabel}` : h.action === 'click' ? `clicked [${h.target}] ${h.targetLabel}` : h.action}. ${h.result || ''}`).join('\n');
+  const recent = history.slice(-12).map((h) => `Step ${h.step}: you ${h.action === 'type' ? `typed "${h.text}" into [${h.target}] ${h.targetLabel}` : h.action === 'click' ? `clicked [${h.target}] ${h.targetLabel}` : h.action}. ${h.result || ''}`).join('\n');
   const user = (recent ? 'What you did so far:\n' + recent + '\n\n' : '') + 'The page now:\n' + screen.text + '\n\nThings you can use:\n' + screen.items.map((it) => `[${it.i}] ${it.kind}: ${it.label}${it.value ? ` (has: "${it.value.slice(0, 60)}")` : ''}`).join('\n');
   const r = await ai.messages.create({ model: MODEL, max_tokens: 600, system: persona(goal), messages: [{ role: 'user', content: user }], output_config: { effort: 'low' } });
   const raw = r.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
@@ -163,10 +167,10 @@ async function run(goalName) {
   const goal = GOALS[goalName];
   if (RESET) {
     for (let i = 0; i < 10; i++) {
-      const r = await fetch(BASE + '/api/demo/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirmed: goal.confirmed }) });
+      const r = await fetch(BASE + '/api/demo/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirmed: goal.confirmed, day60: !!goal.day60 }) });
       if (r.ok) break; await sleep(3000);
     }
-    await sleep(goal.confirmed ? 15000 : 2000); // a confirmed start lets the agents prepare the plan first
+    await sleep(goal.confirmed && !goal.day60 ? 15000 : 3000); // a confirmed start lets the agents prepare the plan first
   }
   const b = await openBrowser();
   const started = new Date();

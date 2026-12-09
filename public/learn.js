@@ -158,7 +158,8 @@ function interviewKids(kids) {
     b.disabled = p.waiting;
     return b;
   };
-  kids.push(el('div', { class: 'chips' }, QUESTIONS.map((q) => chip(q, !p.own && p.question === q, () => newQuestion(q))).concat(chip('My own question', p.own, () => newQuestion('', true)))));
+  const questions = me.checkIn ? QUESTIONS.concat(me.checkIn.question) : QUESTIONS;
+  kids.push(el('div', { class: 'chips' }, questions.map((q) => chip(q, !p.own && p.question === q, () => newQuestion(q))).concat(chip('My own question', p.own, () => newQuestion('', true)))));
 
   if (p.question === null) {
     kids.push(panel([el('h2', { text: 'Which one makes you most nervous?' }), el('p', { class: 'soft', text: 'Start there. Nobody sees your first try but you, your AI coach, and your career coach.' })]));
@@ -212,14 +213,20 @@ async function sendAnswer() {
 function replyCard() {
   const m = p.reply;
   const f = m.practice;
-  const structured = f && f.fix;
+  const ready = !!(f && f.ready);
+  const structured = f && (f.fix || ready);
   const again = () => { Object.assign(p, { lastFix: structured ? f.fix : '', draft: p.answer, answer: null, reply: null, attempt: p.attempt + 1 }); showPractice(); };
   const next = () => newQuestion(null);
   return panel([
     el('div', { class: 'by' }, [icon('chats-circle'), el('b', { text: 'AI coach' })]),
     structured ? el('p', { text: f.worked }) : el('p', { class: 'answer' }, rich(m.text)),
-    structured ? el('div', {}, [el('h3', { text: 'One fix' }), el('p', { class: 'fix', text: f.fix })]) : null,
-    el('div', { class: 'row' }, [
+    ready ? el('div', {}, [el('h3', { text: 'Ready' }), el('p', { class: 'fix', text: "This one's ready. Say it out loud a couple of times, then try another question." })])
+      : structured ? el('div', {}, [el('h3', { text: 'One fix' }), el('p', { class: 'fix', text: f.fix })]) : null,
+    el('div', { class: 'row' }, ready ? [
+      el('button', { class: 'btn go', text: 'Next question', onclick: next }),
+      el('button', { class: 'btn text', onclick: again }, [icon('arrow-counter-clockwise'), 'Polish it more']),
+      canRate(m) ? rating(m, p.index) : null,
+    ] : [
       el('button', { class: 'btn go', onclick: again }, [icon('arrow-counter-clockwise'), 'Try again']),
       el('button', { class: 'btn text', text: 'Next question', onclick: next }),
       canRate(m) ? rating(m, p.index) : null,
@@ -274,7 +281,25 @@ const TOPICS = [
   { id: 'general', label: 'Ask a tech question', starter: "I have a question about what I'm learning." },
 ];
 
+// The coach's check in (60 day demo): stays at the top of the chat until the learner writes again.
+function checkInCard() {
+  const c = me.checkIn;
+  if (!c || me.coachChat.some((m) => m.role === 'learner' && Date.parse(m.at) > Date.parse(c.at))) return null;
+  const networking = () => { chat.feature = 'networking'; sendChat(TOPICS.find((t) => t.id === 'networking').starter); };
+  const harder = () => { p.mode = 'interview'; newQuestion(c.question); };
+  return panel([
+    el('div', { class: 'row' }, [el('div', { class: 'face sm' }, [icon('chalkboard-teacher')]), el('b', { text: c.title }), el('span', { class: 'soft small push', text: 'From your career coach' })]),
+    el('p', { text: c.text }),
+    el('div', { class: 'row' }, [
+      el('button', { class: 'btn go', onclick: networking }, [icon('chats-circle'), 'Practice networking']),
+      el('button', { class: 'btn', text: 'Try a harder interview question', onclick: harder }),
+    ]),
+  ], 'mint');
+}
+
 function chatKids(kids) {
+  const card = checkInCard();
+  if (card) kids.push(card);
   const talk = el('div', { class: 'talk' });
   if (!me.coachChat.some((m) => !m.question && !m.practice)) talk.appendChild(el('div', { class: 'say', text: "Hi, I'm your AI coach. What would help today? Pick one below, or just type." }));
   me.coachChat.forEach((m, i) => {

@@ -279,7 +279,7 @@ route('POST', '/api/learners/:id/practice', async (req, res, params) => {
   } else {
     practice = await crew.during('practice', l.id, () => agents.practiceFeedback({ learner: l, question, answer: text, attempt }));
     if (!practice) return sendJson(res, 502, { error: 'The AI coach could not reply just now. Your answer is still here, so try once more.' });
-    reply = practice.other || practice.worked + '\n\nOne fix: ' + practice.fix;
+    reply = practice.other || practice.worked + (practice.ready ? "\n\nThis one's ready. Say it out loud a couple of times, then try another question." : '\n\nOne fix: ' + practice.fix);
   }
   l = store.getLearner(params.id) || l; // reload: something else may have been saved meanwhile
   l.coachChat.push({ role: 'learner', text, question, attempt, feature: 'interview', at: now });
@@ -784,8 +784,8 @@ function quickStart(id) {
 // Day One Crew: Jordan (the learner in the demo) plus three learners already in the program.
 // Only adds who is missing, so it is safe to call every time a page opens.
 const CREW_LEARNERS = ['M1', 'P1', 'L1'];
-function readyCrew(confirmed) {
-  readyJordan(confirmed);
+function readyCrew(confirmed, day60) {
+  if (day60) readyJordanDay60(); else readyJordan(confirmed);
   CREW_LEARNERS.filter((id) => !store.getLearner(id)).forEach((id) => {
     const l = store.createSession(id);
     const pre = store.getSample(id).preload;
@@ -815,6 +815,31 @@ function readyJordan(confirmed) {
   if (confirmed) draftInBackground(l.id);
 }
 
+// "Jordan at 60 day check in": Jordan two months in, with an approved plan, practice
+// history, and a check in from the coach. Ready-made data, so there is no AI wait.
+function readyJordanDay60() {
+  const l = store.createSession('J1');
+  if (l.intake.profile) return;
+  const demo = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'demo', 'jordan-day60.json'), 'utf8'));
+  const daysAgo = (d) => new Date(Date.now() - d * 864e5).toISOString();
+  const answers = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'demo', 'intake-answers.json'), 'utf8')).J1;
+  const start = daysAgo(60);
+  l.welcomeSentAt = start;
+  l.intake = { started: true, step: intake.QUESTIONS.length, answers, skipped: [], messages: [], profile: structuredClone(store.getSample('J1').profile), completedAt: start, confirmedAt: start };
+  l.intake.profile.correction = 'I also pick up my daughter from daycare at 4.';
+  l.intake.profile.barriers.push({ type: 'childcare', detail: 'Daycare pickup at 4' });
+  l.status = 'active';
+  l.meeting = { slot: sampleSlots()[0], bookedAt: daysAgo(2) }; // the next one-on-one
+  l.plan = { weeks: demo.weeks, status: 'Approved', draftedAt: daysAgo(59), approvedAt: daysAgo(58), source: 'sample', editedByCoach: true };
+  l.brief = mock.draftBrief(l.record, l.intake.profile, [], l.notes);
+  l.activity = [{ type: 'meeting_held', detail: 'First meeting with career coach', at: daysAgo(57) }]
+    .concat(demo.activity.map((a) => ({ type: a.type, detail: a.detail, at: daysAgo(a.daysAgo) })));
+  l.coachChat = demo.chat.map((m) => ({ role: m.role, text: m.text, feature: m.feature, at: daysAgo(m.daysAgo) }));
+  l.demoWeek = 8;
+  l.checkIn = { ...demo.checkIn, day: 60, at: new Date().toISOString() };
+  store.saveLearner(l);
+}
+
 route('POST', '/api/demo/ready', (req, res) => {
   readyCrew(false);
   sendJson(res, 200, { ok: true });
@@ -826,7 +851,7 @@ route('POST', '/api/demo/reset', async (req, res) => {
   if (watching.size || drafting.size || crew.busyWith().length) return sendJson(res, 409, { error: 'An agent is still working. Try again in a few seconds.' });
   const meta = store.newTestSession();
   log.logEvent('test_session_started', {});
-  readyCrew(!!body.confirmed);
+  readyCrew(!!body.confirmed, !!body.day60);
   sendJson(res, 200, meta);
 });
 
