@@ -1,10 +1,10 @@
-// learn.js: the learner path. My profile, My plan, Practice, Need a person.
+// learn.js: the learner path. My profile, My plan, AI coach, Need a person.
 
 const ID = 'J1';
 const STEPS = [
   { id: 'profile', name: 'My profile', icon: 'clipboard-text' },
   { id: 'plan', name: 'My plan', icon: 'calendar-check' },
-  { id: 'practice', name: 'Practice', icon: 'chats-circle' },
+  { id: 'practice', name: 'AI coach', icon: 'chats-circle' },
   { id: 'person', name: 'Need a person', icon: 'hand-waving' },
 ];
 const QUESTIONS = ['Tell me about yourself', 'A time you solved a problem under pressure', 'Why are you switching into tech?', 'Explain a tech issue simply'];
@@ -60,7 +60,7 @@ function showProfile(crisis) {
       heading('Your profile is set', "Your coach reads it before you meet, so you don't start from scratch."),
       me.meeting ? null : panel([el('h2', { text: 'Next, pick a time to meet your coach' }), slotPicker(() => go('plan'))]),
       panel(aboutMe()),
-      el('div', {}, [el('button', { class: 'btn' + (me.meeting ? ' go' : ''), text: 'See my plan', onclick: () => go('plan') })]),
+      el('div', { class: 'row' }, [el('button', { class: 'btn go', text: 'Chat with your AI coach', onclick: () => go('practice') }), el('button', { class: 'btn text', text: 'See my plan', onclick: () => go('plan') })]),
     ]);
   }
   const err = el('p', { class: 'error', role: 'alert' });
@@ -87,8 +87,8 @@ function showProfile(crisis) {
   show([
     heading("Congratulations, you're in!", 'Here is what you told us so far. Does it look right?'),
     crisis ? careCard() : null,
-    panel([...aboutMe(), el('div', { class: 'row' }, [right, wrong]), fix, wait, err]),
-    el('p', { class: 'notice', text: 'Your career coach and your AI practice coach both use this profile, so you never have to start over.' }),
+    panel([...aboutMe(), el('div', { class: 'row' }, [right, wrong, el('button', { class: 'btn text push', text: 'Skip to AI coach', onclick: () => go('practice') })]), fix, wait, err]),
+    el('p', { class: 'notice', text: 'Your career coach and your AI coach both use this profile, so you never have to start over.' }),
   ]);
 }
 
@@ -113,7 +113,7 @@ function showPlan() {
     return show([
       el('div', { class: 'row' }, [heading('My plan'), el('span', { class: 'tag high push' }, [icon('check-circle'), 'Approved by your coach'])]),
       panel([el('ol', { class: 'weeks' }, me.plan.weeks.map((w) => el('li', {}, [el('b', { text: w.label }), el('span', { text: w.goal })])))]),
-      el('div', {}, [el('button', { class: 'btn go', text: 'Start practicing', onclick: () => go('practice') })]),
+      el('div', {}, [el('button', { class: 'btn go', text: 'Chat with your AI coach', onclick: () => go('practice') })]),
     ]);
   }
   const done = !!me.intake.confirmedAt;
@@ -124,14 +124,14 @@ function showPlan() {
       el('p', { text: done
         ? `Plan & prep drafts it from your profile. You'll see it here as soon as your coach approves it.`
         : 'Plan & prep drafts a plan from it, and your coach approves the plan before you see it.' }),
-      el('div', {}, [el('button', { class: 'btn go', text: done ? 'Practice while you wait' : 'Check my profile', onclick: () => go(done ? 'practice' : 'profile') })]),
+      el('div', {}, [el('button', { class: 'btn go', text: done ? 'Chat with your AI coach' : 'Check my profile', onclick: () => go(done ? 'practice' : 'profile') })]),
     ]),
   ]);
 }
 
 // ---------- Practice ----------
 // p is the round on screen. It stays put when the learner visits another step.
-const p = { mode: 'interview', question: null, own: false, draft: '', attempt: 1, answer: null, reply: null, index: null, waiting: false, error: '' };
+const p = { mode: 'chat', question: null, own: false, draft: '', attempt: 1, answer: null, reply: null, index: null, waiting: false, error: '' };
 const chat = { draft: '', feature: 'general', waiting: false, error: '' };
 
 function newQuestion(question, own) {
@@ -143,12 +143,12 @@ function showPractice() {
   const mode = (id, label) => el('button', { class: p.mode === id ? 'on' : '', 'aria-pressed': String(p.mode === id), text: label, onclick: () => { p.mode = id; showPractice(); } });
   const kids = [
     el('div', { class: 'row title' }, [
-      heading('Practice', p.mode === 'interview' ? 'Pick a question, answer it, get one thing to fix.' : 'Check in, practice a conversation, or ask a question.'),
-      el('div', { class: 'seg push' }, [mode('interview', 'Interview'), mode('chat', 'Chat')]),
+      heading('AI coach', p.mode === 'interview' ? 'Pick an interview question, answer it, get one thing to fix.' : 'Ask anything, check in, or get ready for an interview.'),
+      el('div', { class: 'seg push' }, [mode('chat', 'Chat'), mode('interview', 'Interview')]),
     ]),
   ];
   (p.mode === 'interview' ? interviewKids : chatKids)(kids);
-  kids.push(el('p', { class: 'notice', text: `Your practice coach is an AI, not a person. Your career coach may review what you write here.` }));
+  kids.push(el('p', { class: 'notice', text: `Your AI coach is not a person. Your career coach may review what you write here.` }));
   show(kids);
 }
 
@@ -161,7 +161,7 @@ function interviewKids(kids) {
   kids.push(el('div', { class: 'chips' }, QUESTIONS.map((q) => chip(q, !p.own && p.question === q, () => newQuestion(q))).concat(chip('My own question', p.own, () => newQuestion('', true)))));
 
   if (p.question === null) {
-    kids.push(panel([el('h2', { text: 'Which one makes you most nervous?' }), el('p', { class: 'soft', text: 'Start there. Nobody sees your first try but you, your practice coach, and your career coach.' })]));
+    kids.push(panel([el('h2', { text: 'Which one makes you most nervous?' }), el('p', { class: 'soft', text: 'Start there. Nobody sees your first try but you, your AI coach, and your career coach.' })]));
     return;
   }
   if (p.answer !== null) {
@@ -169,7 +169,7 @@ function interviewKids(kids) {
       el('h3', { text: (p.own ? p.question + ' · ' : '') + 'Your answer · try ' + p.attempt }),
       el('p', { class: 'answer', text: p.answer }),
     ]));
-    if (p.waiting) { kids.push(el('p', { class: 'wait', text: 'Your practice coach is reading it' })); return; }
+    if (p.waiting) { kids.push(el('p', { class: 'wait', text: 'Your AI coach is reading it' })); return; }
     kids.push(replyCard());
     if (p.reply.crisis) kids.push(careCard());
     return;
@@ -216,7 +216,7 @@ function replyCard() {
   const again = () => { Object.assign(p, { lastFix: structured ? f.fix : '', draft: p.answer, answer: null, reply: null, attempt: p.attempt + 1 }); showPractice(); };
   const next = () => newQuestion(null);
   return panel([
-    el('div', { class: 'by' }, [icon('chats-circle'), el('b', { text: 'Practice coach' }), '· AI']),
+    el('div', { class: 'by' }, [icon('chats-circle'), el('b', { text: 'AI coach' })]),
     structured ? el('p', { text: f.worked }) : el('p', { class: 'answer' }, rich(m.text)),
     structured ? el('div', {}, [el('h3', { text: 'One fix' }), el('p', { class: 'fix', text: f.fix })]) : null,
     el('div', { class: 'row' }, [
@@ -276,7 +276,7 @@ const TOPICS = [
 
 function chatKids(kids) {
   const talk = el('div', { class: 'talk' });
-  if (!me.coachChat.some((m) => !m.question && !m.practice)) talk.appendChild(el('div', { class: 'say', text: 'Hi! What would help today? Pick one below, or just type.' }));
+  if (!me.coachChat.some((m) => !m.question && !m.practice)) talk.appendChild(el('div', { class: 'say', text: "Hi, I'm your AI coach. What would help today? Pick one below, or just type." }));
   me.coachChat.forEach((m, i) => {
     if (m.question || m.practice || (me.coachChat[i - 1] && me.coachChat[i - 1].question)) return; // interview rounds have their own screen
     talk.appendChild(el('div', { class: 'say' + (m.role === 'learner' ? ' me' : '') }, m.role === 'learner' ? [m.text] : rich(m.text)));
@@ -285,7 +285,7 @@ function chatKids(kids) {
   });
   if (chat.waiting) talk.appendChild(el('p', { class: 'wait', text: 'Writing back' }));
   kids.push(talk);
-  const box = el('textarea', { rows: '2', placeholder: 'Message your practice coach', 'aria-label': 'Message your practice coach' });
+  const box = el('textarea', { rows: '2', placeholder: 'Message your AI coach', 'aria-label': 'Message your AI coach' });
   box.value = chat.draft;
   box.addEventListener('input', () => { chat.draft = box.value; });
   const send = () => sendChat(box.value);
@@ -382,7 +382,13 @@ async function crewChanged(d) {
   }
   seenMessages = Number(sessionStorage.getItem('seen') || 0);
   if (seenMessages > (me.coachMessages || []).length) seenMessages = 0;
-  const wanted = location.hash.slice(1);
-  go(STEPS.some((s) => s.id === wanted) ? wanted : me.intake.confirmedAt ? 'practice' : 'profile');
+  const fromLink = () => {
+    let wanted = location.hash.slice(1);
+    if (wanted === 'chat') { p.mode = 'chat'; wanted = 'practice'; } // straight to the AI coach
+    const unread = (me.coachMessages || []).length > seenMessages; // a new message from the coach comes first
+    go(STEPS.some((s) => s.id === wanted) ? wanted : unread ? 'person' : me.intake.confirmedAt ? 'practice' : 'profile');
+  };
+  fromLink();
+  addEventListener('hashchange', fromLink); // links in the crew cards
   checkCrew = followCrew('/api/crew/learner/' + ID, false, crewChanged);
 })();

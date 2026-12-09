@@ -14,8 +14,11 @@
       <h1 class="big"><b>Welcome.</b><span>Who are you?</span></h1>
       <div class="pick" id="learner">
         <strong>I'm a learner</strong>
-        <p>Your plan, interview practice, and a direct line to your career coach.</p>
-        <a class="start" href="/learn.html" aria-label="Start as a learner">Start</a>
+        <p>Your plan, an AI coach, and a direct line to your career coach.</p>
+        <div class="ways">
+          <a class="start" href="/learn.html" aria-label="Start as a learner">Start</a>
+          <a class="jump" href="/learn.html#chat">Chat with your AI coach</a>
+        </div>
       </div>
     </section>
     <section class="side coach">
@@ -26,15 +29,19 @@
         <a class="start" href="/desk.html" aria-label="Start as a career coach">Start</a>
       </div>
     </section>
-    <div class="medallion"><div id="medal"></div><p>Four agents, one career coach</p></div>
+    <section class="medallion" aria-labelledby="crew-title">
+      <h2 id="crew-title">Meet the Day One Crew <span>Four AI agents, one career coach</span></h2>
+      <div id="medal"></div>
+    </section>
   </main>
   <script src="/app.js"></script>
   <script src="/icons.js"></script>
+  <script src="/meet.js"></script>
   <script>
     document.getElementById('learner').prepend(icon('student'));
     document.getElementById('coach').prepend(icon('chalkboard-teacher'));
     document.querySelectorAll('.start').forEach((a) => a.append(icon('arrow-right')));
-    document.getElementById('medal').append(icon('clipboard-text'), icon('calendar-check'), el('span', { class: 'face' }, [icon('chalkboard-teacher')]), icon('chats-circle'), icon('eye'));
+    document.getElementById('medal').append(...['intake', 'plan', 'person', 'practice', 'watcher'].map((id) => el('button', { class: id, 'aria-haspopup': 'dialog', onclick: () => meet(id, 'home') }, [icon(CREW[id].icon), CREW[id].name])));
     api('/api/demo/ready', 'POST').catch(() => {});
   </script>
 </body>

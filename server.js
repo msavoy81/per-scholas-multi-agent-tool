@@ -278,7 +278,7 @@ route('POST', '/api/learners/:id/practice', async (req, res, params) => {
     reply = await crew.during('practice', l.id, () => agents.coachReply({ learner: l, feature: 'general', text: checks.hasCrisisWords(text) ? text : question }));
   } else {
     practice = await crew.during('practice', l.id, () => agents.practiceFeedback({ learner: l, question, answer: text, attempt }));
-    if (!practice) return sendJson(res, 502, { error: 'The practice coach could not reply just now. Your answer is still here, so try once more.' });
+    if (!practice) return sendJson(res, 502, { error: 'The AI coach could not reply just now. Your answer is still here, so try once more.' });
     reply = practice.other || practice.worked + '\n\nOne fix: ' + practice.fix;
   }
   l = store.getLearner(params.id) || l; // reload: something else may have been saved meanwhile

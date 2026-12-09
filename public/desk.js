@@ -55,7 +55,7 @@ const done = () => (justDid ? el('p', { class: 'sent', role: 'status' }, [icon('
 function transcript(l) {
   if (!l.coachChat.length) return null;
   return el('details', {}, [
-    el('summary', { text: `Read ${first(l)}'s practice and chat` }),
+    el('summary', { text: `Read ${first(l)}'s chat with the AI coach` }),
     el('div', { class: 'talk' }, l.coachChat.map((m) => el('div', { class: 'say' + (m.role === 'learner' ? ' me' : '') }, m.role === 'learner' ? [(m.question ? m.question + '\n' : '') + m.text] : rich(m.text)))),
   ]);
 }
@@ -63,7 +63,13 @@ function transcript(l) {
 // ---------- New learners: one-page brief ----------
 function showNew() {
   const list = desk.learners.filter((l) => l.week <= 1);
-  show([heading('New learners', 'Who they are and what they chose to share, before you meet.'), done()].concat(list.length ? list.map(brief) : [panel([el('p', { text: 'No new learners this week.' })])]));
+  const others = desk.learners.filter((l) => l.week > 1);
+  show([
+    heading('New learners', 'Who they are and what they chose to share, before you meet.'), done(),
+    ...(list.length ? list.map(brief) : [panel([el('p', { text: 'No new learners this week.' })])]),
+    others.length ? el('h3', { text: 'Your other learners' }) : null,
+    ...others.map((l) => el('details', { class: 'panel more' }, [el('summary', { text: l.label + ' · ' + where(l) }), brief(l)])),
+  ]);
 }
 
 function brief(l) {
@@ -75,7 +81,7 @@ function brief(l) {
   ]);
   if (!p) return panel([head, el('p', { text: `${first(l)} has been welcomed.` })]);
   const b = l.brief;
-  if (!b && !l.intake.confirmed) return panel([head, el('p', { text: `${first(l)} hasn't checked their profile yet. Plan & prep writes the brief and plan as soon as they do.` })]);
+  if (!b && !l.intake.confirmed) return panel([head, el('p', { style: 'font-size: 20px', text: p.summary }), el('p', { class: 'soft', text: `${first(l)} hasn't checked their profile yet. Plan & prep writes the brief and plan as soon as they do.` })]);
   if (!b) return panel([head, el('p', { class: 'wait', text: 'Plan & prep is writing the brief' })]);
   return panel([
     head,
@@ -112,7 +118,10 @@ function showPlans() {
         const err = el('span', { class: 'error' });
         const reopen = el('button', { class: 'btn quiet push', text: 'Reopen to edit' });
         reopen.addEventListener('click', () => press(reopen, err, async () => { await api(`/api/coach/learners/${l.id}/plan/reopen`, 'POST'); await after(`${first(l)}'s plan is a draft again. They can't see it until you approve it.`); }));
-        return el('div', { class: 'row' }, [icon('check-circle'), el('b', { text: l.label }), el('span', { class: 'soft', text: where(l) }), err, reopen]);
+        return el('div', {}, [
+          el('div', { class: 'row' }, [icon('check-circle'), el('b', { text: l.label }), el('span', { class: 'soft', text: where(l) }), err, reopen]),
+          el('details', {}, [el('summary', { text: 'Read the plan' }), el('ol', { class: 'weeks' }, l.plan.weeks.map((w) => el('li', {}, [el('b', { text: w.label }), el('span', { text: w.goal })])))]),
+        ]);
       }),
     ]) : null,
   ]);
@@ -139,8 +148,8 @@ function planEditor(l) {
   return panel([
     el('div', { class: 'row' }, [el('div', {}, [el('h2', { text: l.label }), el('p', { class: 'soft', text: where(l) })]), el('span', { class: 'tag push', text: 'Draft from Plan & prep' })]),
     el('ol', { class: 'weeks' }, l.plan.weeks.map((w, i) => el('li', {}, [el('label', { for: l.id + '-w' + i, text: w.label }), boxes[i]]))),
-    el('div', { class: 'row' }, [approve, save]),
     err,
+    el('div', { class: 'row stay' }, [approve, save]),
   ]);
 }
 
@@ -204,7 +213,7 @@ function showFlag(l) {
   const flags = openFlags(l);
   const note = asked(l);
   const alert = crisis(l);
-  const barriers = l.intake.profile ? l.intake.profile.barriers.map((b) => b.detail && !/^mentioned/i.test(b.detail) ? b.detail.toLowerCase() : b.type) : [];
+  const barriers = l.intake.profile ? l.intake.profile.barriers.map((b) => b.detail && b.detail.length < 45 && !/^mentioned/i.test(b.detail) ? b.detail.toLowerCase() : b.type) : [];
   const err = el('p', { class: 'error', role: 'alert' });
   const fact = (big, small) => el('div', { class: 'fact' }, [el('b', { text: big }), el('span', { text: small })]);
 
@@ -275,8 +284,8 @@ function showFlag(l) {
     b.addEventListener('click', () => press(b, err, async () => { await api(`/api/coach/learners/${l.id}/decide`, 'POST', { decision }); await after(message); }));
     return b;
   };
-  kids.push(el('div', { class: 'row' }, [send, call].concat(flags.length && !alert && !note ? [decide('watch', 'Keep an eye on it', `OK, keeping an eye on ${first(l)}.`), decide('dismiss', 'Not a concern', `OK, ${first(l)} is not a concern.`)] : [])));
   kids.push(times, err, transcript(l));
+  kids.push(el('div', { class: 'row stay' }, [send, call].concat(flags.length && !alert && !note ? [decide('watch', 'Keep an eye on it', `OK, keeping an eye on ${first(l)}.`), decide('dismiss', 'Not a concern', `OK, ${first(l)} is not a concern.`)] : [])));
   show([el('button', { class: 'back', text: '← All flags', onclick: () => go('flags') }), panel(kids)]);
 }
 
@@ -311,7 +320,7 @@ function showWeek() {
       ]),
     ]),
     panel([
-      el('div', { class: 'row' }, [el('h3', { text: 'How is the practice coach doing?' }), desk.feedback.length ? el('span', { class: 'tag medium push' }, [icon('thumbs-up'), String(up), icon('thumbs-down'), String(desk.feedback.length - up)]) : null]),
+      el('div', { class: 'row' }, [el('h3', { text: 'How is the AI coach doing?' }), desk.feedback.length ? el('span', { class: 'tag medium push' }, [icon('thumbs-up'), String(up), icon('thumbs-down'), String(desk.feedback.length - up)]) : null]),
       ...(desk.feedback.length ? desk.feedback.map((f) => el('div', { class: 'stack tight' }, [
         el('div', { class: 'row', style: 'flex-wrap: nowrap; align-items: flex-start' }, [icon('thumbs-' + f.rating), el('p', { text: f.comment ? '“' + f.comment + '”' : 'No comment' }), el('span', { class: 'soft small push', style: 'white-space: nowrap', text: f.label + ', ' + ago(f.at) })]),
         el('details', {}, [el('summary', { text: 'See the reply' }), el('div', { class: 'talk' }, [f.asked ? el('div', { class: 'say me', text: f.asked }) : null, el('div', { class: 'say' }, rich(f.reply))])]),
@@ -344,7 +353,11 @@ async function crewChanged() {
   } catch (e) {
     return show([heading('Day One Crew is not running', 'Start the tool, then refresh this page.')]);
   }
-  const [wanted, id] = location.hash.slice(1).split('/');
-  go(STEPS.some((s) => s.id === wanted) ? wanted : 'new', id);
+  const fromLink = () => {
+    const [wanted, id] = location.hash.slice(1).split('/');
+    go(STEPS.some((s) => s.id === wanted) ? wanted : 'new', id);
+  };
+  fromLink();
+  addEventListener('hashchange', fromLink); // links in the crew cards
   checkCrew = followCrew('/api/crew/coach', true, crewChanged);
 })();

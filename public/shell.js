@@ -1,11 +1,6 @@
 // shell.js: what the learner and coach screens share: the step list, the crew panel, and small pieces.
 
-const AGENTS = [
-  { id: 'intake', name: 'Intake', icon: 'clipboard-text' },
-  { id: 'plan', name: 'Plan & prep', icon: 'calendar-check' },
-  { id: 'practice', name: 'Practice coach', icon: 'chats-circle' },
-  { id: 'watcher', name: 'Watcher', icon: 'eye' },
-];
+const AGENTS = ['intake', 'plan', 'practice', 'watcher']; // names and icons are in meet.js
 
 const $ = (id) => document.getElementById(id);
 
@@ -15,24 +10,25 @@ function drawSteps(steps, current, counts, go, swap) {
     ...steps.map((s) => el('button', { class: s.id === current ? 'on' : '', 'aria-current': s.id === current ? 'step' : 'false', onclick: () => go(s.id) }, [
       icon(s.icon), s.name, counts[s.id] ? el('span', { class: 'count', text: String(counts[s.id]) }) : null,
     ])),
-    el('a', { class: 'swap', href: swap.href, text: swap.text }),
+    el('a', { class: 'swap', href: swap.href }, [swap.text, icon('arrow-right')]),
   );
 }
 
 // Crew panel on the right. d comes from /api/crew/..., which reads what the tool really did.
 function drawCrew(d, you) {
   const on = d.busy.length ? d.busy : [d.active];
+  const page = you ? 'coach' : 'learner';
   $('crew').replaceChildren(
     el('h3', { text: 'Your crew' }),
-    el('div', { class: 'lead' }, [
+    el('button', { class: 'lead', 'aria-haspopup': 'dialog', onclick: () => meet('person', page, you ? '' : d.coach.line) }, [
       el('div', { class: 'row', style: 'flex-wrap: nowrap' }, [
         el('div', { class: 'face' }, [icon('chalkboard-teacher')]),
         el('div', {}, [el('b', { text: you ? 'You' : 'Your career coach' }), el('span', { text: you ? 'Career coach' : 'A person, not an AI' })]),
       ]),
       el('p', { text: d.coach.line }),
     ]),
-    el('div', {}, AGENTS.map((a) => el('div', { class: 'agent' + (on.includes(a.id) ? ' on' : '') + (d.busy.includes(a.id) ? ' busy' : '') }, [
-      icon(a.icon), el('div', {}, [el('b', { text: a.name }), el('p', { text: d.lines[a.id] })]),
+    el('div', {}, AGENTS.map((id) => el('button', { class: 'agent' + (on.includes(id) ? ' on' : '') + (d.busy.includes(id) ? ' busy' : ''), 'aria-haspopup': 'dialog', onclick: () => meet(id, page, you ? '' : d.lines[id]) }, [
+      icon(CREW[id].icon), el('div', {}, [el('b', { text: CREW[id].name }), el('p', { text: d.lines[id] })]),
     ]))),
     el('p', { class: 'promise', text: 'The agents do the legwork. A person makes every call.' }),
   );
