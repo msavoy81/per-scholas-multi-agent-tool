@@ -69,13 +69,17 @@ button { cursor: pointer; }
 .jump:hover { background: var(--mint); }
 .side.coach .start { background: #fff; color: var(--deep); }
 .side.coach .start:hover { background: var(--mint); }
+.grow-link { margin-top: 28px; color: var(--mint-2); font-size: 17px; text-decoration: underline; text-underline-offset: 4px; }
+.grow-link:hover { color: #fff; }
 .side.coach :focus-visible { outline-color: #fff; }
 .brand { display: inline-flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 600; text-decoration: none; color: var(--ink); }
 .brand i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 6px; background: var(--green); color: #fff; font-style: normal; font-size: 16px; font-weight: 700; }
 .where { text-align: right; opacity: .85; line-height: 40px; }
 .medallion { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); padding: 14px 18px 12px; border-radius: 18px; background: #fff; color: var(--ink); box-shadow: 0 10px 30px rgba(0,0,0,.18); }
-.medallion h2 { font-size: 19px; text-align: center; white-space: nowrap; }
-.medallion h2 span { margin-left: 8px; font-weight: 400; font-size: 16px; color: var(--soft); }
+.medallion { padding-top: 18px; }
+.medallion h2 { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.015em; text-align: center; white-space: nowrap; }
+.medallion h2 em { font-style: normal; color: var(--green); }
+.medallion h2::after { content: ''; display: block; width: 56px; height: 4px; margin: 10px auto 2px; border-radius: 2px; background: var(--green); }
 .medallion div { display: flex; justify-content: center; gap: 4px; margin-top: 8px; }
 .medallion button { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 116px; padding: 8px 4px; border: 0; border-radius: 12px; background: none; color: var(--ink); font-size: 16px; font-weight: 600; white-space: nowrap; }
 .medallion button .ico { width: 50px; height: 50px; padding: 12px; border-radius: 50%; background: var(--mint); color: var(--green); }

@@ -318,7 +318,7 @@ function chatKids(kids) {
   kids.push(el('div', { class: 'chips' }, TOPICS.map((t) => el('button', { class: 'chip', text: t.label, onclick: () => { chat.feature = t.id; sendChat(t.starter); } }))));
   kids.push(el('div', { class: 'compose' }, [box, el('button', { class: 'btn go', text: 'Send', onclick: send })]));
   kids.push(el('p', { class: 'error', role: 'alert', text: chat.error }));
-  setTimeout(() => { $('work').scrollTop = $('work').scrollHeight; box.focus({ preventScroll: true }); }, 30);
+  setTimeout(() => { $('work').scrollTop = card ? 0 : $('work').scrollHeight; if (!card) box.focus({ preventScroll: true }); }, 30); // a check in stays in view
 }
 
 async function sendChat(text) {

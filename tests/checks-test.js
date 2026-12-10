@@ -138,7 +138,9 @@ test('Quiet-learner facts are plain counts from the activity log', () => {
 });
 
 test('Practice feedback needs one thing that worked and one fix, and names are filled in by code', () => {
-  assert.strictEqual(checks.cleanPractice({ worked: 'Clear.', fix: '' }), null);
+  assert.strictEqual(checks.cleanPractice({ worked: '', fix: 'Add a result.' }), null);
+  assert.strictEqual(checks.cleanPractice({ worked: 'Clear.', fix: '' }).ready, true);
+  assert.strictEqual(checks.cleanPractice({ worked: 'Clear.', fix: '', ready: 'true' }).ready, true);
   assert.strictEqual(checks.cleanPractice(null), null);
   assert.deepStrictEqual(checks.cleanPractice({ worked: 'Clear and specific.', fix: 'ignored', ready: true }), { worked: 'Clear and specific.', fix: '', other: '', ready: true });
   assert.strictEqual(checks.cleanPractice({ worked: 'x', fix: 'y', ready: 'yes' }).ready, false);

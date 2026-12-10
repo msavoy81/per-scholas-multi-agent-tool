@@ -11,7 +11,7 @@ An AI plays Jordan Reyes, the demo learner, and uses the tool in a hidden Chrome
 node --env-file=.env tester/jordan.mjs --goal day-one
 ```
 
-Goals: `day-one`, `chat`, `networking`, `interview`, `person`, or `all` to run them one after another. Several at once: `--goal chat,networking`.
+Goals: `day-one`, `chat`, `networking`, `interview`, `person`, `day-60`, or `all` to run them one after another. Several at once: `--goal chat,networking`.
 
 Each run resets the demo first, the same as the presenter page. Add `--no-reset` to keep the current state. Add `--url http://localhost:3002` to point it at a different copy.
 

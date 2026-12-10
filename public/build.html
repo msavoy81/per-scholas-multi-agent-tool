@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Built by learners · Day One Crew</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/crew.css">
+  <style>
+    .grow { max-width: 1120px; margin: 0 auto; padding: 32px 40px 56px; display: flex; flex-direction: column; gap: 28px; }
+    .grow header { display: flex; align-items: center; justify-content: space-between; }
+    .grow .hero h1 { font-size: 46px; line-height: 1.1; letter-spacing: -.02em; }
+    .grow .hero p { margin-top: 12px; font-size: 21px; color: var(--soft); max-width: 820px; }
+    .grow h2.sec { font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); font-weight: 600; margin-bottom: 12px; display: flex; gap: 12px; align-items: center; }
+    .core { display: flex; flex-wrap: wrap; gap: 10px; padding: 18px 22px; border-radius: 10px; background: var(--deep); color: #fff; align-items: center; }
+    .core .who { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.12); font-weight: 600; font-size: 17px; }
+    .core .who .ico { color: var(--mint-2); }
+    .core .stays { margin-left: auto; color: var(--mint-2); font-size: 16px; }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .card { display: flex; flex-direction: column; gap: 10px; padding: 22px; border: 0; border-radius: 10px; background: #fff; text-align: left; font: inherit; color: inherit; cursor: pointer; box-shadow: 0 1px 0 var(--line); }
+    .card:hover { box-shadow: 0 0 0 2px var(--green); }
+    .card .head { display: flex; align-items: center; gap: 12px; }
+    .card .face { width: 46px; height: 46px; background: var(--mint); color: var(--deep); }
+    .card b { font-size: 20px; }
+    .card .by { font-size: 15px; color: var(--soft); }
+    .card .what { font-size: 17px; }
+    .card .tag { align-self: flex-start; font-size: 14px; }
+    .card .more { margin-top: auto; color: var(--green); font-weight: 600; font-size: 16px; }
+    .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .how div { padding: 20px 22px; border-radius: 10px; background: var(--mint); }
+    .how span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--green); color: #fff; font-weight: 700; margin-bottom: 10px; }
+    .how p { font-size: 17px; color: var(--deep); }
+    .why { font-size: 19px; padding: 18px 22px; border-left: 4px solid var(--green); background: #fff; border-radius: 0 10px 10px 0; }
+    .file { font: 14px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; background: var(--paper); border-radius: 8px; padding: 14px 16px; color: var(--ink); }
+    @media (max-width: 900px) { .cards, .how { grid-template-columns: 1fr; } .grow { padding: 24px 18px; } }
+  </style>
+</head>
+<body>
+  <main class="grow">
+    <header>
+      <a class="brand" href="/"><i>D1</i>Day One Crew</a>
+      <a class="btn text" href="/">Back to the welcome screen</a>
+    </header>
+
+    <section class="hero">
+      <h1>Built in house. Yours to grow.</h1>
+      <p>Per Scholas owns Day One Crew. As part of the curriculum, learners build agents of their own on top of it, while the core crew stays as it is.</p>
+    </section>
+
+    <section>
+      <h2 class="sec">The core crew</h2>
+      <div class="core" id="core"></div>
+    </section>
+
+    <section>
+      <h2 class="sec">Built by learners</h2>
+      <div class="cards" id="cards"></div>
+    </section>
+
+    <section>
+      <h2 class="sec">How a learner adds an agent</h2>
+      <div class="how">
+        <div><span>1</span><p>Write one instruction file: what the agent does, and what it never does.</p></div>
+        <div><span>2</span><p>The crew's safety rules are added on their own: 988 in a crisis, no names sent to the AI, and a person makes every call.</p></div>
+        <div><span>3</span><p>A career coach tries it and approves it before any other learner can use it.</p></div>
+      </div>
+    </section>
+
+    <p class="why">Every learner who builds one leaves with a working AI agent to show employers, and the next cohort gets a better crew.</p>
+  </main>
+
+  <script src="/app.js"></script>
+  <script src="/icons.js"></script>
+  <script src="/meet.js"></script>
+  <script>
+    // The core crew, from the same list as the welcome screen.
+    document.getElementById('core').append(
+      ...['intake', 'plan', 'person', 'practice', 'watcher'].map((id) => el('button', { class: 'who', style: 'border: 0; color: inherit; font: inherit; cursor: pointer', 'aria-haspopup': 'dialog', onclick: () => meet(id, 'home') }, [icon(CREW[id].icon), CREW[id].name])),
+      el('span', { class: 'stays', text: 'Per Scholas core. Stays as it is.' }),
+    );
+
+    // Example learner-built agents. Each is one instruction file plus the shared safety rules.
+    const BUILT = [
+      {
+        name: 'Help Desk Ticket Game', icon: 'phone', by: 'Built by an IT Support learner', status: ['high', 'Approved by a career coach'],
+        what: 'Hands you a practice support ticket and a frustrated caller. Solve it, then get a score on how you explained it.',
+        file: '# Help Desk Ticket Game\n\n## Your one job\nPlay a caller with a common IT problem. Let the learner troubleshoot by asking questions. Then score them on the fix and on how clearly they explained it.\n\n## What you never do\nGive the answer before they try. Grade them for the program.',
+      },
+      {
+        name: 'Cert Study Buddy', icon: 'check-square', by: 'Built by a Cybersecurity learner', status: ['high', 'Approved by a career coach'],
+        what: 'Quizzes you for your certification exam, five questions at a time, and explains the ones you miss in plain words.',
+        file: '# Cert Study Buddy\n\n## Your one job\nAsk five practice questions on the topic the learner picks. After each answer, explain why it is right or wrong in two plain sentences.\n\n## What you never do\nShare real exam questions. Promise a passing score.',
+      },
+      {
+        name: 'Shift-Friendly Study Planner', icon: 'calendar-check', by: 'Built by an IT Support learner', status: ['medium', 'In review with a career coach'],
+        what: 'Fits study blocks around work shifts and pickups. Tell it your week and it suggests three short blocks that fit.',
+        file: '# Shift-Friendly Study Planner\n\n## Your one job\nAsk about the learner\'s week: work shifts, family pickups, class times. Suggest three short study blocks that fit around them.\n\n## What you never do\nChange the plan the career coach approved. Contact anyone.',
+      },
+    ];
+
+    function openBuilt(a) {
+      meetCard.replaceChildren(el('div', { class: 'inside' }, [
+        el('div', { class: 'row' }, [el('span', { class: 'face', style: 'background: var(--mint); color: var(--deep)' }, [icon(a.icon)]), el('div', {}, [el('h2', { id: 'meet-name', text: a.name }), el('p', { class: 'soft', text: a.by })])]),
+        el('p', { text: a.what }),
+        el('div', {}, [el('h3', { text: 'Its instruction file' }), el('div', { class: 'file', text: a.file })]),
+        el('p', { class: 'now', text: 'Plus the crew\'s shared safety rules, added on their own.' }),
+        el('div', { class: 'row' }, [el('span', { class: 'tag ' + a.status[0] }, [icon('check-circle'), a.status[1]]), el('button', { class: 'btn quiet push', text: 'Close', onclick: () => meetCard.close() })]),
+      ]));
+      meetCard.showModal();
+    }
+
+    document.getElementById('cards').append(...BUILT.map((a) => el('button', { class: 'card', 'aria-haspopup': 'dialog', onclick: () => openBuilt(a) }, [
+      el('div', { class: 'head' }, [el('span', { class: 'face' }, [icon(a.icon)]), el('div', {}, [el('b', { text: a.name }), el('div', { class: 'by', text: a.by })])]),
+      el('p', { class: 'what', text: a.what }),
+      el('span', { class: 'tag ' + a.status[0] }, [icon('check-circle'), a.status[1]]),
+      el('span', { class: 'more', text: 'See how it\'s built' }),
+    ])));
+  </script>
+</body>
+</html>

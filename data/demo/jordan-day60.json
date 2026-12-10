@@ -1,0 +1,39 @@
+{
+  "_note": "Fictional demo data: Jordan Reyes at the 60 day check in. Loaded by the presenter page button. No real people.",
+  "weeks": [
+    { "label": "Before training starts", "goal": "Meet your career coach. Go over class times, restaurant shifts, and the 4 pm daycare pickup. Agree on a weekly study rhythm that fits." },
+    { "label": "Weeks 1 to 2", "goal": "Settle into the routine. Short study blocks that end before 4 pm. Check in with your AI coach a few times a week." },
+    { "label": "Weeks 3 to 5", "goal": "Practice explaining how you fixed the card reader, out loud and in plain language, until it feels natural." },
+    { "label": "Weeks 6 to 8", "goal": "Interview practice: get two answers ready, starting with Tell me about yourself." },
+    { "label": "Weeks 9 to 11", "goal": "Networking: practice introducing yourself, then have two short conversations with people who work in IT support." },
+    { "label": "Final weeks", "goal": "Harder interview questions with your AI coach and a mock interview with your career coach. Polish your resume." },
+    { "label": "Job search", "goal": "Apply with your coach. Ask about introductions and people who can vouch for you." }
+  ],
+  "checkIn": {
+    "title": "Your 60 day check in",
+    "text": "Two months in, and it shows. Your card reader story is interview-ready, and you've practiced 14 times, all before your 4 pm pickup. Next up is talking to people who work in IT. Try a networking practice this week, and one tougher interview question.",
+    "question": "Tell me about a time you had to learn something new quickly"
+  },
+  "chat": [
+    { "role": "learner", "feature": "checkin", "text": "Here's my check-in for today. Got through the networking basics module. Shifts were rough this week but I kept my study blocks.", "daysAgo": 6 },
+    { "role": "agent", "text": "Keeping your study blocks through a rough week of shifts is the hard part, and you did it. What's one thing from the networking module you want to try for real?", "daysAgo": 6 },
+    { "role": "learner", "feature": "checkin", "text": "Probably just introducing myself without freezing up.", "daysAgo": 6 },
+    { "role": "agent", "text": "That's a good one to practice. When you're ready, tap Networking and we'll run a quick one together.", "daysAgo": 6 }
+  ],
+  "activity": [
+    { "type": "interview", "detail": "Practiced: Tell me about yourself", "daysAgo": 40 },
+    { "type": "interview", "detail": "Practiced: Tell me about yourself", "daysAgo": 33 },
+    { "type": "project", "detail": "Explained the card reader fix", "daysAgo": 30 },
+    { "type": "interview", "detail": "Practiced: A time you solved a problem under pressure", "daysAgo": 26 },
+    { "type": "checkin", "detail": "Weekly check-in", "daysAgo": 21 },
+    { "type": "interview", "detail": "Practiced: A time you solved a problem under pressure", "daysAgo": 19 },
+    { "type": "interview", "detail": "Practiced: Why are you switching into tech?", "daysAgo": 15 },
+    { "type": "checkin", "detail": "Weekly check-in", "daysAgo": 13 },
+    { "type": "interview", "detail": "Practiced: Explain a tech issue simply", "daysAgo": 10 },
+    { "type": "project", "detail": "Explained setting up a home router", "daysAgo": 8 },
+    { "type": "checkin", "detail": "Weekly check-in", "daysAgo": 6 },
+    { "type": "interview", "detail": "Practiced: Tell me about yourself", "daysAgo": 4 },
+    { "type": "interview", "detail": "Practiced: Why are you switching into tech?", "daysAgo": 3 },
+    { "type": "checkin", "detail": "Weekly check-in", "daysAgo": 1 }
+  ]
+}
