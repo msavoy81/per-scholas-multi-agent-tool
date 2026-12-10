@@ -25,7 +25,7 @@
       <span class="where">Per Scholas Greater Boston</span>
       <div class="pick" id="coach">
         <strong>I'm a career coach</strong>
-        <p>Briefs, plan approvals, and flags for your learners. The agents prepare it and you decide.</p>
+        <p>Briefs, plan approvals, and warning signs for your learners. The agents prepare it and you decide.</p>
         <a class="start" href="/desk.html" aria-label="Start as a career coach">Start</a>
       </div>
       <a class="grow-link" href="/build.html">Built in house, yours to grow: see what learners build</a>
@@ -42,7 +42,7 @@
     document.getElementById('learner').prepend(icon('student'));
     document.getElementById('coach').prepend(icon('chalkboard-teacher'));
     document.querySelectorAll('.start').forEach((a) => a.append(icon('arrow-right')));
-    document.getElementById('medal').append(...['intake', 'plan', 'person', 'practice', 'watcher'].map((id) => el('button', { class: id, 'aria-haspopup': 'dialog', onclick: () => meet(id, 'home') }, [icon(CREW[id].icon), CREW[id].name])));
+    document.getElementById('medal').append(...['intake', 'plan', 'person', 'practice'].map((id) => el('button', { class: id, 'aria-haspopup': 'dialog', onclick: () => meet(id, 'home') }, [icon(CREW[id].icon), CREW[id].name])));
     api('/api/demo/ready', 'POST').catch(() => {});
   </script>
 </body>

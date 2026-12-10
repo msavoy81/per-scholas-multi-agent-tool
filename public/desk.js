@@ -1,9 +1,9 @@
-// desk.js: the career coach path. New learners, Approve plans, Flags, This week.
+// desk.js: the career coach path. New learners, Approve plans, Warning signs, This week.
 
 const STEPS = [
   { id: 'new', name: 'New learners', icon: 'identification-card' },
   { id: 'plans', name: 'Approve plans', icon: 'check-square' },
-  { id: 'flags', name: 'Flags', icon: 'flag' },
+  { id: 'flags', name: 'Warning signs', icon: 'flag' },
   { id: 'week', name: 'Week & feedback', icon: 'chart-bar' },
 ];
 const SURE = { high: 'Very likely', medium: 'Possible', low: 'Unsure' };
@@ -162,9 +162,9 @@ function showFlags() {
   const watching = desk.learners.some((x) => x.watching);
   const decided = desk.learners.flatMap((x) => x.flags.filter((f) => f.status !== 'open').map((f) => ({ l: x, f })));
   show([
-    heading(list.length === 0 ? 'Nobody needs you right now' : list.length === 1 ? '1 learner may need you' : list.length + ' learners may need you', 'The Watcher finds these. You decide what happens next.'),
+    heading('Potential warning signs', list.length === 0 ? 'No warning signs right now.' : (list.length === 1 ? '1 learner' : list.length + ' learners') + ' may need you, and why. You decide what happens next.'),
     done(),
-    watching ? el('p', { class: 'wait', text: 'The Watcher is reviewing this week' }) : null,
+    watching ? el('p', { class: 'wait', text: "Checking this week's activity" }) : null,
     ...list.map(flagRow),
     decided.length ? panel([
       el('h3', { text: 'What you decided' }),
@@ -247,7 +247,7 @@ function showFlag(l) {
       ]));
     }
     kids.push(el('div', { class: 'stack tight' }, [
-      el('div', { class: 'by' }, [icon('eye'), el('b', { text: 'What the Watcher noticed' })]),
+      el('div', { class: 'by' }, [icon('eye'), el('b', { text: 'Warning signs' })]),
       ...noticed(l, flags[0], flags.map((f) => quoteOf(l, f)).find((q) => q && !(note && note.quote === q))),
       flags.length > 1 ? el('details', {}, [el('summary', { text: flags.length === 2 ? '1 more thing it noticed' : flags.length - 1 + ' more things it noticed' }), ...flags.slice(1).flatMap((f) => noticed(l, f, quoteOf(l, f)))]) : null,
     ]));

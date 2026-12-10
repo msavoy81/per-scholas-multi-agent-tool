@@ -18,8 +18,8 @@ const CREW = {
   person: {
     name: 'Career coach', icon: 'chalkboard-teacher', person: true,
     does: 'Meets with learners, approves their plans, and decides when to reach out.',
-    hands: 'The four agents bring the briefs, drafts, and flags. The coach makes every call.',
-    home: ['/desk.html', "Open the coach's desk"], learner: ['#person', 'Reach my coach'], coach: ['#flags', 'See who needs you'],
+    hands: 'The agents bring the briefs, drafts, and warning signs. The coach makes every call.',
+    home: ['/desk.html', "Open the coach's desk"], learner: ['#person', 'Reach my coach'], coach: ['#flags', 'See warning signs'],
   },
   practice: {
     name: 'AI coach', icon: 'chats-circle',

@@ -1,6 +1,6 @@
 // shell.js: what the learner and coach screens share: the step list, the crew panel, and small pieces.
 
-const AGENTS = ['intake', 'plan', 'practice', 'watcher']; // names and icons are in meet.js
+const AGENTS = ['intake', 'plan', 'practice']; // names and icons are in meet.js
 
 const $ = (id) => document.getElementById(id);
 

@@ -75,7 +75,7 @@
   <script>
     // The core crew, from the same list as the welcome screen.
     document.getElementById('core').append(
-      ...['intake', 'plan', 'person', 'practice', 'watcher'].map((id) => el('button', { class: 'who', style: 'border: 0; color: inherit; font: inherit; cursor: pointer', 'aria-haspopup': 'dialog', onclick: () => meet(id, 'home') }, [icon(CREW[id].icon), CREW[id].name])),
+      ...['intake', 'plan', 'person', 'practice'].map((id) => el('button', { class: 'who', style: 'border: 0; color: inherit; font: inherit; cursor: pointer', 'aria-haspopup': 'dialog', onclick: () => meet(id, 'home') }, [icon(CREW[id].icon), CREW[id].name])),
       el('span', { class: 'stays', text: 'Per Scholas core. Stays as it is.' }),
     );
 
