@@ -243,7 +243,7 @@ route('POST', '/api/learners/:id/chat', async (req, res, params) => {
   if (!text) return sendJson(res, 400, { error: 'Empty message' });
   const now = new Date().toISOString();
 
-  const reply = await crew.during('practice', l.id, () => agents.coachReply({ learner: l, feature, text }));
+  const reply = await crew.during('practice', l.id, () => agents.coachReply({ learner: l, feature, text, notes: notesFor(l) }));
   l = store.getLearner(params.id) || l; // reload: the learner may have sent feedback meanwhile
   const crisis = checks.hasCrisisWords(text); // code check, runs even if the AI misses it
 
@@ -275,9 +275,9 @@ route('POST', '/api/learners/:id/practice', async (req, res, params) => {
   let practice = null;
   let reply;
   if (crisis) {
-    reply = await crew.during('practice', l.id, () => agents.coachReply({ learner: l, feature: 'general', text: checks.hasCrisisWords(text) ? text : question }));
+    reply = await crew.during('practice', l.id, () => agents.coachReply({ learner: l, feature: 'general', text: checks.hasCrisisWords(text) ? text : question, notes: notesFor(l) }));
   } else {
-    practice = await crew.during('practice', l.id, () => agents.practiceFeedback({ learner: l, question, answer: text, attempt }));
+    practice = await crew.during('practice', l.id, () => agents.practiceFeedback({ learner: l, question, answer: text, attempt, notes: notesFor(l) }));
     if (!practice) return sendJson(res, 502, { error: 'The AI coach could not reply just now. Your answer is still here, so try once more.' });
     reply = practice.other || practice.worked + (practice.ready ? "\n\nThis one's ready. Say it out loud a couple of times, then try another question." : '\n\nOne fix: ' + practice.fix);
   }
@@ -298,6 +298,7 @@ route('POST', '/api/learners/:id/practice', async (req, res, params) => {
 // "How is the agent doing?" under an AI coach reply: thumbs up or down, plus an optional comment.
 // Kept on the reply itself and in data/sessions/feedback.json, which a new test session does not clear.
 const FEEDBACK_FILE = path.join(store.SESSION_DIR, 'feedback.json');
+function notesFor(l) { return checks.feedbackNotes(store.readJson(FEEDBACK_FILE, []), l.id); }
 route('POST', '/api/learners/:id/feedback', async (req, res, params) => {
   const body = await readBody(req);
   const l = store.getLearner(params.id);

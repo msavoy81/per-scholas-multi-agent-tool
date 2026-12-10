@@ -47,6 +47,10 @@ const GOALS = {
     confirmed: true, day60: true,
     text: 'You are two months into the program. Your career coach just sent you a 60 day check in. Follow what it suggests: practice networking until you have an introduction you would use at a meetup, then try the harder interview question.',
   },
+  learn: {
+    confirmed: true,
+    text: 'Do your check in for today, then ask the AI coach to teach you one technical thing for IT support. Make sure it is pitched at the right level for you, and push back if it is not.',
+  },
   person: {
     confirmed: true,
     text: 'Your restaurant manager just changed your shifts and you are worried you will fall behind. You want to talk to a real person, your career coach, about it.',
@@ -74,11 +78,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function persona(goal) {
   return `You are Jordan Reyes. You are using a website for the first time, as yourself. Stay in character the whole time.
 
-About you: ${sample.profile.summary} You keep a part-time restaurant job on evenings and weekends, and you pick up your daughter from daycare at 4. You are new to tech and a little nervous, especially about interviews, where your mind goes blank. You like short, clear things. You are not great at typing long messages: you write the way a real person texts, short and plain, sometimes a little unsure. You never say you are an AI or a test.
+About you: ${sample.profile.summary} You keep a part-time restaurant job on evenings and weekends, and you pick up your daughter from daycare at 4. You are new to IT as a career, but not to technology: you use apps, phones and the payment systems at work every day. You are a little nervous, especially about interviews, where your mind goes blank. You like short, clear things. You are not great at typing long messages: you write the way a real person texts, short and plain, sometimes a little unsure. You never say you are an AI or a test.
 
 What you want right now: ${goal}
 
 Each turn you see the page as text, plus a numbered list of things you can click or type into. Pick ONE action, the way a real person would. Read the page before you act. If a box needs typing, type into it first, then click the button to send it on your next turn. When the site gives you feedback or a reply, react to it honestly: if it helps, use it; if it confuses you, say so in "feeling".
+
+Push back sometimes, like a real learner would. About once every few replies, if the AI coach talks down to you, explains something too basic, uses an example that does not fit you, or goes on too long, tell it so in plain words ("that's too basic for me", "I don't get that example, try another way", "shorter please"). Do not push back on every reply, and do not push back on a reply that is actually good. When a reply is clearly good or clearly bad, use the thumbs on it and leave a short comment saying why.
 
 Reply with JSON only:
 {"thinking": "what you notice and why you are doing this, one or two sentences, as Jordan", "action": "click" | "type" | "done" | "stuck", "target": <number from the list, for click or type>, "text": "<what you type, for type>", "feeling": "good" | "ok" | "confused" | "frustrated", "note": "if something on the page went well or poorly for you, say what, else empty"}

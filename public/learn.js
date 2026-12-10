@@ -257,7 +257,7 @@ function rating(m, index) {
     box.className = 'stack tight push' + (open ? ' wide' : '');
     const kids = [el('div', { class: 'rate' }, [
       'Helpful?', thumb('up', 'Yes, helpful'), thumb('down', 'No, not helpful'),
-      f && !open ? el('span', { text: 'Thanks, your career coach can see this.' }) : null,
+      f && !open ? el('span', { text: 'Thank you for sharing! We use this to improve.' }) : null,
     ])];
     if (open) {
       const input = el('input', { type: 'text', maxlength: '500', placeholder: 'Add a comment (optional)', 'aria-label': 'Add a comment (optional)' });

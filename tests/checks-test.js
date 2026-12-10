@@ -166,4 +166,18 @@ test("The learner sees their own profile, but not the interviewer's notes or the
   assert.ok(!/PRIVATE/.test(JSON.stringify(seen)));
 });
 
+test('The AI coach reads what this learner said about its replies, newest first, never crisis words', () => {
+  const list = [
+    { learnerId: 'J1', rating: 'down', comment: 'too long', asked: 'hi', reply: 'A long reply', at: '2026-12-01T00:00:00Z' },
+    { learnerId: 'J1', rating: 'up', comment: "don't assume we know nothing", asked: 'too basic', reply: 'Try DNS', at: '2026-12-02T00:00:00Z' },
+    { learnerId: 'J1', rating: 'down', comment: 'I want to kill myself', reply: 'x', at: '2026-12-03T00:00:00Z' },
+    { learnerId: 'M1', rating: 'up', comment: 'other learner', reply: 'y', at: '2026-12-04T00:00:00Z' },
+  ];
+  const notes = checks.feedbackNotes(list, 'J1');
+  assert.strictEqual(notes.length, 2);
+  assert.ok(notes[0].startsWith('- Helpful') && notes[0].includes("don't assume"));
+  assert.ok(notes[1].startsWith('- Not helpful'));
+  assert.ok(!/kill|other learner/.test(notes.join(' ')));
+});
+
 if (process.exitCode) console.log('\nSome checks failed.'); else console.log('\nAll code checks passed.');
