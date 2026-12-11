@@ -59,8 +59,17 @@ function followCrew(url, you, onChange) {
 }
 
 // AI replies sometimes use **bold**. Shows it as bold, never as HTML.
+// Shows the AI's **bold** and *italic* as real formatting instead of raw stars.
+// Text is set with textContent, never as HTML, so a reply can't inject markup.
 function rich(text) {
-  return String(text).split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? el('strong', { text: part }) : part)).filter((p) => p !== '');
+  return String(text)
+    .split(/(\*\*[^*\n]+?\*\*|\*(?!\s)[^*\n]+?(?<!\s)\*)/g)
+    .filter((p) => p !== '')
+    .map((part) => {
+      if (/^\*\*[^*\n]+\*\*$/.test(part)) return el('strong', { text: part.slice(2, -2) });
+      if (/^\*[^*\n]+\*$/.test(part)) return el('em', { text: part.slice(1, -1) });
+      return part;
+    });
 }
 
 function panel(children, cls) {

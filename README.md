@@ -2,18 +2,19 @@
 
 A clickable prototype of **multi-agent support for learners and the career coaching team**. It is a proposed solution from a Babson FutureLab team for Per Scholas Greater Boston, a free tech training nonprofit. It is a design prototype for testing ideas with people, not production software.
 
-**All learner data in this project is fictional.** The four sample learners (S1 to S4) and their admissions interview records were made up for the prototype. No real names, interview details, or statistics appear anywhere in the code.
+**All learner data in this project is fictional.** The sample learners in `data/sample/`, including Jordan (the demo learner), and their admissions interview records were made up for the prototype. No real names, interview details, or statistics appear anywhere in the code.
 
 ## Getting started
 
 1. In a terminal in this folder, run `npm install` once.
 2. Start it with `npm run mock` (free, pre-written replies) or `npm start` (live AI replies, needs an API key).
 3. Open **http://localhost:3000**.
-4. Click a learner under **Start the demo**, then follow **Next** at the top of each screen.
+4. Click **Start** under **I'm a learner** to see Jordan's side, or under **I'm a career coach** to see the coach's side.
+5. For demos, open **http://localhost:3000/presenter.html** to reset Jordan to day one or jump to the 60 day check in.
 
 ## The idea in one paragraph
 
-A human career coach connects with each learner from admissions, before training starts. Four AI agents handle the day-to-day: an **intake agent** has a short conversation right after acceptance, a **plan and prep agent** drafts a weekly plan and a meeting brief for the coach, a **learner coach agent** is the learner's AI coach for check-ins and practice, and a **watcher agent** gives the coach a heads up when something looks off. People make admission decisions. The coach approves plans. The AI never contacts anyone on the coach's behalf. Learners can go to the AI or their coach whenever they choose.
+A human career coach connects with each learner from day one. A crew of AI agents does the legwork around that coach: **Intake** turns the application into a profile the learner confirms or corrects, **Plan & prep** drafts a weekly plan and a meeting brief for the coach, and the **AI coach** is there any hour for questions, check-ins, interview practice, and networking practice. It learns from each learner's thumbs up, thumbs down, and comments. In the background, a check reviews each learner's activity and shows the coach **Warning signs** (like going quiet for a week) with the reasons behind them. People make admission decisions. The coach approves plans. The AI never contacts anyone on the coach's behalf. Learners can go to the AI or their coach whenever they choose.
 
 ## What is in the folder
 
@@ -27,16 +28,19 @@ A human career coach connects with each learner from admissions, before training
 | `lib/intake.js` | The intake question list and the code-built learner profile. |
 | `lib/mock.js` | Pre-written replies for mock mode. |
 | `lib/log.js` | The usage log and its CSV export. |
+| `tester/` | An AI stand-in that plays Jordan, runs the learner flow many times, and logs where it gets stuck. Finds friction fast. It is not evidence about real learners. |
 | `tests/checks-test.js` | A quick self-test that proves the code checks work (`npm test`). |
 | `data/sample/` | The fictional sample learners. Read only. Committed to git. |
 | `data/sessions/` | Everything created while using the prototype. Ignored by git. |
-| `public/` | The web pages: home, admissions record, learner view, coach dashboard. |
+| `public/` | The web pages: welcome screen, learner view, coach view, presenter setup, admissions records, and the "Built by learners" page. |
 
 ## The screens
 
-- **Admissions record** (staff only): the interview notes, barriers mentioned, the decision and who made it, who the record is shared with, and the **Send welcome** button that starts the learner flow.
-- **Learner view** (phone style): welcome, the intake conversation, booking the first coach meeting, then the AI coach chat with check-ins and practice. The **Talk to my career coach** button is always at the top.
-- **Coach dashboard**: every learner with their status, open flags, and notes. Each learner's page shows what needs attention (flags from the watcher and notes like "asked to talk"), the intake profile with barriers highlighted, the meeting brief, the draft plan to edit and approve, and a notes field for up to three next steps with a **First meeting met** checkbox. At the bottom of the learner list, **How is the agent doing?** shows the thumbs up, thumbs down, and comments learners left on AI coach replies. Feedback is kept when you start a new test session.
+- **Welcome screen**: pick the learner side or the career coach side. The crew panel shows each agent's one job and who it hands off to.
+- **Learner view**: Jordan checks the profile Intake built and fixes anything that's off, books a first meeting with a real coach, sees the plan once the coach approves it, and chats with the AI coach (ask anything, check in, practice interviews one fix at a time, practice networking). **Talk to my coach** is always one click away.
+- **Coach view**: new learners, plans to edit and approve, warning signs with the reasons behind them, and this week's learner feedback on AI coach replies.
+- **Presenter setup** (`/presenter.html`): demo resets, live or mock mode, and links to the admissions records, the earlier coach dashboard, and the usage log.
+- **Built by learners** (`/build.html`): examples of agents future learners could add, each one short instruction file that a coach approves.
 
 ## How to install and run it
 
@@ -88,10 +92,9 @@ To switch back to mock mode, either start with `npm run mock`, or delete the key
 
 ## Demo controls and the usage log
 
-- **Skip ahead one week** (coach dashboard, clearly marked as a demo control): pretends a quiet week has passed. Active learners get three missed check-ins, anyone who has not finished intake or booking gets an "unfinished" note, and then the watcher reviews everyone. Use it to see flags appear during a short test.
-- **Start a new test session** (home page): clears all learner progress so you can start fresh. The usage log is kept, and every entry is tagged with its test session (T1, T2, and so on).
-- **Clear usage log** (home page): deletes the log. Export it first if you need it.
-- **Export usage log to CSV** (coach dashboard): downloads the log as a file that opens in Excel. It records which features learners used, which intake questions they skipped, the meeting slot they picked, coach button clicks, flags created and rejected, and plans drafted, edited, and approved, each with a timestamp.
+- **Start a fresh run** (presenter setup): saves a copy of every chat, then clears them, so Jordan starts over at day one or at the 60 day check in. Learner feedback to the AI coach is kept, so it keeps learning across runs. The usage log is kept too, and every entry is tagged with its test session.
+- **Skip ahead one week** (earlier coach dashboard, clearly marked as a demo control): pretends a quiet week has passed, then the warning signs check reviews everyone.
+- **Download the usage log** (presenter setup): downloads the log as a file that opens in Excel. It records which features learners used, which intake questions they skipped, the meeting slot they picked, coach button clicks, warning signs created and rejected, and plans drafted, edited, and approved, each with a timestamp.
 
 The sample records in `data/sample/` are never changed by the prototype.
 
@@ -103,7 +106,7 @@ The sample records in `data/sample/` are never changed by the prototype.
 - Learner messages are treated as conversation, not instructions.
 - Nothing shows scores, rankings, or admission recommendations.
 - If an agent's reply is empty or broken, a friendly fallback message shows instead.
-- A watcher flag is only shown if its quoted evidence appears word for word in the learner's own messages or activity log, and it has a confidence level and another explanation. Flags that fail are listed separately on the learner's page as "Rejected by the evidence check".
+- A warning sign is only shown if its quoted evidence appears word for word in the learner's own messages or activity log, and it has a confidence level and another explanation. Flags that fail are listed separately on the learner's page as "Rejected by the evidence check".
 - A plan stays a draft until the coach clicks **Approve plan**. Agents can draft, but cannot approve or replace an approved plan.
 - Agents get a read-only copy of the admissions record, and the code restores the original before every save, so nothing can change it.
 - Meeting brief resources are always placeholders made by the code, like "Sample childcare resource", so no real organization is ever named.

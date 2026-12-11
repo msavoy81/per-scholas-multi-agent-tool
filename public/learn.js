@@ -347,7 +347,7 @@ function showPerson() {
     heading('Need a person?', 'Your career coach is a person. You can reach out any time, for any reason.'),
     ...messages.map((m) => panel([
       el('div', { class: 'row' }, [el('div', { class: 'face sm' }, [icon('chalkboard-teacher')]), el('b', { text: 'Message from your career coach' }), el('span', { class: 'soft small push', text: ago(m.at) })]),
-      el('p', { class: 'answer', text: m.text }),
+      el('p', { class: 'answer' }, rich(m.text)),
     ])),
     panel([
       el('h2', { text: 'Ask your coach to reach out' }),
