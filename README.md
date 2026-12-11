@@ -44,7 +44,7 @@ A human career coach connects with each learner from day one. A crew of AI agent
 
 ## How to install and run it
 
-You need **Node.js** (version 20 or newer). Node.js is the program that runs JavaScript outside a web browser. Download it from nodejs.org if you don't have it. To check, open a terminal and type `node --version`.
+You need **Node.js** (version 22 or newer). Node.js is the program that runs JavaScript outside a web browser. Download it from nodejs.org if you don't have it. To check, open a terminal and type `node --version`.
 
 1. Open a terminal in this folder.
 2. Install the one dependency (the Anthropic software kit) by typing:
@@ -86,7 +86,7 @@ An API key is a long password that lets the prototype use the Claude AI. Get one
    ANTHROPIC_API_KEY=sk-ant-...
    ```
 
-3. Restart the prototype (`Ctrl + C`, then `npm start`). The terminal will say `Mode  LIVE`.
+3. Restart the prototype (`Ctrl + C`, then `npm start`). The terminal will say `Mode  LIVE`. If the coach's replies look generic even though the terminal says LIVE, your API key may be wrong or expired. Check the terminal for `[agents] API error`.
 
 To switch back to mock mode, either start with `npm run mock`, or delete the key from `.env` and restart. The key is never written into the code, and `.env` is ignored by git, so it will not be published by accident.
 
