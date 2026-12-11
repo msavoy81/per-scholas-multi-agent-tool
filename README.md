@@ -66,7 +66,7 @@ If there is no API key, the prototype runs in **mock mode** (see below), so you 
 
 ## Mock mode and live mode
 
-- **Mock mode**: no API key is set. Every agent uses realistic pre-written replies. A banner at the top of each page says "Mock mode is on". Good for demos and quick clicks.
+- **Mock mode**: no API key is set. Every agent uses realistic pre-written replies. The terminal and the presenter setup page (`/presenter.html`) show which mode you're in. Good for demos and quick clicks.
 - **Live mode**: an API key is set. The agents call Claude (model `claude-sonnet-5-5`) with the instructions in `charters/`. Replies are real AI responses, and each one uses a little API credit.
 
 You can force mock mode even when a key is set. This is handy for practice runs that should not use API credit:
